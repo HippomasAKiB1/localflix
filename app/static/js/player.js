@@ -100,6 +100,7 @@
       this.singleTapTimer = null;
       this.lastTouchTs = 0;
       this.streamMode = "direct"; // "direct" | "remux" | "transcode"
+      this.streamOffset = 0;
       this.activeSubtitleKey = "";
       this.audioChecked = false;
       this.subtitleOptions = [];
@@ -231,7 +232,7 @@
 
       this.seekSlider.addEventListener("input", () => {
         this.seeking = true;
-        const dur = this.video.duration || 0;
+        const dur = this._totalDuration();
         const pct = Number(this.seekSlider.value) / 10;
         this.playedBar.style.width = `${pct}%`;
         const target = (Number(this.seekSlider.value) / 1000) * dur;
@@ -240,8 +241,9 @@
       });
 
       this.seekSlider.addEventListener("change", () => {
-        const dur = this.video.duration || 0;
-        this.video.currentTime = (Number(this.seekSlider.value) / 1000) * dur;
+        const dur = this._totalDuration();
+        const target = (Number(this.seekSlider.value) / 1000) * dur;
+        this.seekTo(target);
         this.seeking = false;
         this._bumpHud();
       });
@@ -353,6 +355,7 @@
       this.playerAlert.classList.add("hidden");
       this.spinner.classList.remove("hidden");
       this.streamMode = "direct";
+      this.streamOffset = 0;
       this.audioChecked = false;
       this._showHudPinned();
 
@@ -393,22 +396,31 @@
       this.nextEpBtn.onclick = adj.next ? () => this.onOpenItem(adj.next.id) : null;
 
       this._buildSubtitleOptions(item);
-      this._renderModeMenu(item);
 
       const audioCodec = item.codec_info && item.codec_info.audio_codec
         ? String(item.codec_info.audio_codec).toLowerCase()
         : "";
-      if (["ac3", "eac3", "dts", "truehd"].includes(audioCodec)) {
+      const needsAudioRemux = ["ac3", "eac3", "dts", "truehd"].includes(audioCodec);
+
+      if (needsAudioRemux && item.ffmpeg_transcode_available) {
+        this.streamMode = "remux";
+        this.audioChecked = true;
+      } else if (needsAudioRemux) {
         this.audioChecked = true;
         this._showSilentAudioNotice(audioCodec);
       }
+
+      this._renderModeMenu(item);
 
       this.video.pause();
       this.video.muted = false;
       this.video.volume = Number(this.volumeSlider.value) || 1;
       this._syncMuteIcons();
 
-      this.video.src = `/stream/${item.id}`;
+      this.video.src =
+        this.streamMode === "remux"
+          ? `/stream/${item.id}/transcode?mode=remux`
+          : `/stream/${item.id}`;
       this.video.playbackRate = Number(this.speedBtn.dataset.rate) || 1;
       this.video.load();
 
@@ -434,16 +446,28 @@
       });
     }
 
-    switchStreamMode(mode) {
+    switchStreamMode(mode, startAt) {
       if (!this.currentItem) return;
-      const resumeAt = this.video.currentTime || 0;
+      const resumeAt = typeof startAt === "number"
+        ? startAt
+        : this.streamOffset + (this.video.currentTime || 0);
       this.streamMode = mode;
+      this.streamOffset = mode === "direct" ? 0 : resumeAt;
       this.audioChecked = false;
       this.playerAlert.classList.add("hidden");
       this.spinner.classList.remove("hidden");
 
       if (mode === "direct") {
         this.video.src = `/stream/${this.currentItem.id}`;
+        if (resumeAt > 0) {
+          this.video.addEventListener(
+            "loadedmetadata",
+            () => {
+              this.video.currentTime = resumeAt;
+            },
+            { once: true }
+          );
+        }
       } else if (mode === "remux") {
         this.video.src = `/stream/${this.currentItem.id}/transcode?mode=remux&start=${resumeAt.toFixed(1)}`;
       } else {
@@ -676,10 +700,27 @@
       this.btmPauseIcon.classList.toggle("hidden", !playing);
     }
 
+    _totalDuration() {
+      const vd = this.video.duration;
+      if (Number.isFinite(vd) && vd > 0) {
+        return this.streamMode === "direct" ? vd : Math.max(vd + this.streamOffset, (this.currentItem && this.currentItem.duration) || 0);
+      }
+      return (this.currentItem && this.currentItem.duration) || 0;
+    }
+
+    seekTo(targetSeconds) {
+      const dur = this._totalDuration();
+      const clamped = Math.max(0, dur > 0 ? Math.min(dur, targetSeconds) : targetSeconds);
+      if (this.streamMode === "direct") {
+        this.video.currentTime = clamped;
+      } else {
+        this.switchStreamMode(this.streamMode, clamped);
+      }
+    }
+
     seekBy(delta) {
-      const dur = this.video.duration || 0;
-      const next = Math.max(0, Math.min(dur || Number.MAX_SAFE_INTEGER, this.video.currentTime + delta));
-      this.video.currentTime = next;
+      const cur = this.streamOffset + (this.video.currentTime || 0);
+      this.seekTo(cur + delta);
       this._showSeekToast(delta > 0 ? `+${delta}s` : `${delta}s`);
       this._bumpHud();
     }
@@ -810,13 +851,15 @@
     }
 
     _onTimeUpdate() {
-      const cur = this.video.currentTime || 0;
-      const dur = this.video.duration || 0;
+      const cur = this.streamOffset + (this.video.currentTime || 0);
+      const dur = this._totalDuration();
       if (!this.seeking && dur > 0) {
-        const pct = (cur / dur) * 100;
+        const pct = Math.min(100, (cur / dur) * 100);
         this.seekSlider.value = String(Math.round((cur / dur) * 1000));
         this.playedBar.style.width = `${pct}%`;
         this.timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      } else if (!this.seeking) {
+        this.timeDisplay.textContent = `${formatTime(cur)} / --:--`;
       }
 
       // Detect silent audio tracks (e.g. AC-3 / DTS in Chrome/Android) after 2s of playback

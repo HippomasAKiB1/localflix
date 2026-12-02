@@ -28,14 +28,21 @@ def _find_binary(name: str) -> str | None:
         return found
     if os.name == "nt":
         exe = f"{name}.exe"
+        local_app = Path(os.environ.get("LOCALAPPDATA", ""))
         candidates = [
-            Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / exe,
+            local_app / "Microsoft" / "WindowsApps" / exe,
+            local_app / "Microsoft" / "WinGet" / "Links" / exe,
             Path("C:/ffmpeg/bin") / exe,
             Path("C:/Program Files/ffmpeg/bin") / exe,
         ]
         for cand in candidates:
             if cand.is_file():
                 return str(cand)
+        winget_pkgs = local_app / "Microsoft" / "WinGet" / "Packages"
+        if winget_pkgs.is_dir():
+            for match in winget_pkgs.glob(f"Gyan.FFmpeg*/**/bin/{exe}"):
+                if match.is_file():
+                    return str(match)
     return None
 
 
@@ -222,9 +229,9 @@ async def stream_ffmpeg_mp4(
     cmd: list[str] = [ffmpeg_bin, "-v", "error"]
     if start_seconds > 0:
         cmd.extend(["-ss", f"{start_seconds:.2f}"])
-    cmd.extend(["-i", str(file_path)])
+    cmd.extend(["-i", str(file_path), "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn"])
     if remux_only:
-        cmd.extend(["-c:v", "copy", "-c:a", "aac", "-b:a", "160k"])
+        cmd.extend(["-c:v", "copy", "-c:a", "aac", "-ac", "2", "-b:a", "192k"])
     else:
         cmd.extend(
             [
@@ -238,8 +245,10 @@ async def stream_ffmpeg_mp4(
                 "yuv420p",
                 "-c:a",
                 "aac",
+                "-ac",
+                "2",
                 "-b:a",
-                "160k",
+                "192k",
             ]
         )
     cmd.extend(["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"])
