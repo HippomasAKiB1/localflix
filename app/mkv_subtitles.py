@@ -17,7 +17,7 @@ from pathlib import Path
 
 from app.subtitles import sanitize_cue_text, srt_to_webvtt
 
-logger = logging.getLogger("localflix.mkv_subtitles")
+logger = logging.getLogger("beamkino.mkv_subtitles")
 
 # Matroska EBML Element IDs
 _ID_EBML = 0x1A45DFA3

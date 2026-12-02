@@ -44,7 +44,7 @@
   const autoplayNextChk = el("autoplayNextChk");
   const clearHistoryBtn = el("clearHistoryBtn");
 
-  const player = new window.LocalFlixPlayerController(
+  const player = new window.BeamKinoPlayerController(
     () => {
       appHeader.classList.remove("hidden");
       libraryView.classList.remove("hidden");
@@ -107,7 +107,7 @@
     extPill.textContent = item.ext.replace(".", "").toUpperCase();
     thumbWrap.appendChild(extPill);
 
-    const prog = progressRecord || window.LocalFlixStorage.getProgress(item);
+    const prog = progressRecord || window.BeamKinoStorage.getProgress(item);
     if (prog && prog.watched) {
       const wp = document.createElement("span");
       wp.className = "watched-pill";
@@ -153,12 +153,12 @@
   }
 
   function renderContinueWatching() {
-    const prefs = window.LocalFlixStorage.getPrefs();
+    const prefs = window.BeamKinoStorage.getPrefs();
     if (!prefs.resumeEnabled) {
       continueSection.classList.add("hidden");
       return;
     }
-    const all = Object.values(window.LocalFlixStorage.getAllProgress() || {})
+    const all = Object.values(window.BeamKinoStorage.getAllProgress() || {})
       .filter((p) => p && !p.watched && p.position > 5 && p.duration > 0)
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
       .slice(0, 10);
@@ -244,8 +244,8 @@
     const noContent = items.length === 0 && folders.length === 0;
     emptyState.classList.toggle("hidden", !noContent);
     emptyMessage.textContent = state.search
-      ? window.LocalFlixI18n.t("emptySearch")
-      : window.LocalFlixI18n.t("emptyFolder");
+      ? window.BeamKinoI18n.t("emptySearch")
+      : window.BeamKinoI18n.t("emptyFolder");
 
     const totalPages = libData.total_pages || 1;
     paginationBar.classList.toggle("hidden", totalPages <= 1);
@@ -364,25 +364,25 @@
     settingsToggleBtn.setAttribute("aria-expanded", String(!hidden));
   });
 
-  const prefs = window.LocalFlixStorage.getPrefs();
+  const prefs = window.BeamKinoStorage.getPrefs();
   resumeEnabledChk.checked = prefs.resumeEnabled;
   autoplayNextChk.checked = prefs.autoplayNext;
 
   resumeEnabledChk.addEventListener("change", () => {
-    const next = window.LocalFlixStorage.getPrefs();
+    const next = window.BeamKinoStorage.getPrefs();
     next.resumeEnabled = resumeEnabledChk.checked;
-    window.LocalFlixStorage.savePrefs(next);
+    window.BeamKinoStorage.savePrefs(next);
     renderContinueWatching();
   });
 
   autoplayNextChk.addEventListener("change", () => {
-    const next = window.LocalFlixStorage.getPrefs();
+    const next = window.BeamKinoStorage.getPrefs();
     next.autoplayNext = autoplayNextChk.checked;
-    window.LocalFlixStorage.savePrefs(next);
+    window.BeamKinoStorage.savePrefs(next);
   });
 
   clearHistoryBtn.addEventListener("click", () => {
-    window.LocalFlixStorage.clearAllProgress();
+    window.BeamKinoStorage.clearAllProgress();
     renderContinueWatching();
     loadLibrary();
   });

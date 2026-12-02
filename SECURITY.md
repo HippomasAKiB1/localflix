@@ -2,11 +2,11 @@
 
 ## Honest Threat Model
 
-LocalFlix is designed for **private, trusted local Wi-Fi networks** (e.g., your home router). Please understand these important boundaries:
+BeamKino is designed for **private, trusted local Wi-Fi networks** (e.g., your home router). Please understand these important boundaries:
 
-1. **Plain HTTP on the LAN:** LocalFlix serves LAN traffic over unencrypted HTTP (browsers reject self-signed HTTPS certificates on raw LAN IPs with scary warnings or broken video playback). Anyone who can sniff traffic on your Wi-Fi network could observe media requests or capture the session token/cookie.
-2. **Token Is Access Control, Not Network Encryption:** The 256-bit session token prevents casual unauthorized LAN devices from browsing your library. It is **not** a substitute for a trusted Wi-Fi network (avoid using LocalFlix on public/coffee-shop Wi-Fi). If someone on your Wi-Fi obtains the QR URL or token, they can watch until you click **Regenerate Token** or stop the server.
-3. **`0.0.0.0` Binding Explained:** LocalFlix binds the viewer server to `0.0.0.0:<port>` so it listens on all **local** network interfaces (Wi-Fi, Ethernet, hotspot). It is **not** exposed to the public internet unless your router forwards ports to your laptop (LocalFlix never creates UPnP or router port-forwarding rules), and LocalFlix explicitly rejects any request whose source IP is outside loopback/RFC1918/link-local/IPv6-ULA ranges.
+1. **Plain HTTP on the LAN:** BeamKino serves LAN traffic over unencrypted HTTP (browsers reject self-signed HTTPS certificates on raw LAN IPs with scary warnings or broken video playback). Anyone who can sniff traffic on your Wi-Fi network could observe media requests or capture the session token/cookie.
+2. **Token Is Access Control, Not Network Encryption:** The 256-bit session token prevents casual unauthorized LAN devices from browsing your library. It is **not** a substitute for a trusted Wi-Fi network (avoid using BeamKino on public/coffee-shop Wi-Fi). If someone on your Wi-Fi obtains the QR URL or token, they can watch until you click **Regenerate Token** or stop the server.
+3. **`0.0.0.0` Binding Explained:** BeamKino binds the viewer server to `0.0.0.0:<port>` so it listens on all **local** network interfaces (Wi-Fi, Ethernet, hotspot). It is **not** exposed to the public internet unless your router forwards ports to your laptop (BeamKino never creates UPnP or router port-forwarding rules), and BeamKino explicitly rejects any request whose source IP is outside loopback/RFC1918/link-local/IPv6-ULA ranges.
 
 ---
 
@@ -33,7 +33,7 @@ LocalFlix is designed for **private, trusted local Wi-Fi networks** (e.g., your 
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in LocalFlix:
+If you discover a security vulnerability in BeamKino:
 
 1. **Do not** open a public GitHub issue with exploit details.
 2. Report it privately via GitHub Security Advisories (**Security -> Advisories -> Report a vulnerability**) on this repository, or contact the maintainer directly.

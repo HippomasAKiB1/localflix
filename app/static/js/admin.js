@@ -194,7 +194,7 @@
       portInput.value = String(st.preferred_port || 8080);
     }
     if (document.activeElement !== mdnsNameInput) {
-      mdnsNameInput.value = st.mdns_name || "localflix";
+      mdnsNameInput.value = st.mdns_name || "beamkino";
     }
     allowDownloadsChk.checked = Boolean(st.allow_downloads);
     enableMdnsChk.checked = Boolean(st.enable_mdns);
@@ -317,7 +317,7 @@
         preferred_ip: ipSelect.value || "",
         allow_downloads: allowDownloadsChk.checked,
         enable_mdns: enableMdnsChk.checked,
-        mdns_name: mdnsNameInput.value || "localflix",
+        mdns_name: mdnsNameInput.value || "beamkino",
         enable_watcher: enableWatcherChk.checked,
         enable_ffmpeg_transcode: enableTranscodeChk.checked,
       });

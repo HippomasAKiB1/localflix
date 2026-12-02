@@ -1,4 +1,4 @@
-"""Safe launcher for LocalFlix with automatic local .venv bootstrap and CLI flags."""
+"""Safe launcher for BeamKino with automatic local .venv bootstrap and CLI flags."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def ensure_local_venv_and_reexec() -> None:
     """Create/use a local .venv and install pinned dependencies there if not already in a venv."""
     if getattr(sys, "frozen", False):
         return
-    if os.environ.get("LOCALFLIX_SKIP_VENV") == "1":
+    if os.environ.get("BEAMKINO_SKIP_VENV") == "1":
         return
     if _in_virtualenv():
         return
@@ -36,7 +36,7 @@ def ensure_local_venv_and_reexec() -> None:
     venv_dir = ROOT_DIR / ".venv"
     venv_py = _venv_python_path(venv_dir)
     if not venv_py.exists():
-        print("[LocalFlix] Creating local virtual environment in .venv ...")
+        print("[BeamKino] Creating local virtual environment in .venv ...")
         subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
 
     probe = subprocess.run(
@@ -46,7 +46,7 @@ def ensure_local_venv_and_reexec() -> None:
     )
     if probe.returncode != 0:
         req_file = ROOT_DIR / "requirements.txt"
-        print("[LocalFlix] Installing dependencies into local .venv ...")
+        print("[BeamKino] Installing dependencies into local .venv ...")
         subprocess.run(
             [str(venv_py), "-m", "pip", "install", "-r", str(req_file)],
             check=True,
@@ -58,8 +58,8 @@ def ensure_local_venv_and_reexec() -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="localflix",
-        description="LocalFlix — Self-hosted local-network video streaming server.",
+        prog="beamkino",
+        description="BeamKino — Self-hosted local-network video streaming server.",
     )
     parser.add_argument(
         "--folder",
@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     from app.network import find_available_port
     from app.scanner import InvalidFolderError
     from app.services.server_service import (
-        LocalFlixState,
+        BeamKinoState,
         ServerAlreadyRunningError,
         ServerService,
         ServerStartError,
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     from app.tray import TrayController
 
     logger = configure_logging()
-    state = LocalFlixState()
+    state = BeamKinoState()
 
     if args.host_check == "off":
         logger.warning(
@@ -139,13 +139,13 @@ def main(argv: list[str] | None = None) -> int:
     if state.config.media_root:
         try:
             status = svc.start()
-            print(f"[LocalFlix] Streaming active on {status['lan_url_with_token']}")
+            print(f"[BeamKino] Streaming active on {status['lan_url_with_token']}")
         except (ServerStartError, ServerAlreadyRunningError) as exc:
             logger.warning("Could not auto-start LAN server: %s", exc)
 
     admin_url = f"http://127.0.0.1:{admin_port}/admin"
-    print(f"[LocalFlix] Host Dashboard: {admin_url}")
-    print("[LocalFlix] Press Ctrl+C to stop cleanly.")
+    print(f"[BeamKino] Host Dashboard: {admin_url}")
+    print("[BeamKino] Press Ctrl+C to stop cleanly.")
 
     admin_app = create_admin_app(state)
     uv_config = uvicorn.Config(
@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         svc.stop()
         # Brief pause so background threads finish closing sockets
         time.sleep(0.05)
-        print("[LocalFlix] Stopped cleanly.")
+        print("[BeamKino] Stopped cleanly.")
     return 0
 
 

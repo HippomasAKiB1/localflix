@@ -1,6 +1,6 @@
 {
-  "name": "LocalFlix",
-  "short_name": "LocalFlix",
+  "name": "BeamKino",
+  "short_name": "BeamKino",
   "description": "Private local-network video streaming from your computer to your phone.",
   "start_url": "/",
   "display": "standalone",

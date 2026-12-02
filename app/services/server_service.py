@@ -29,7 +29,7 @@ from app.security import HostValidator, SessionManager, TokenRateLimiter
 from app.services.media_service import MediaService
 from app.watcher import FolderWatcher
 
-logger = logging.getLogger("localflix.server_service")
+logger = logging.getLogger("beamkino.server_service")
 
 
 class ServerAlreadyRunningError(RuntimeError):
@@ -40,7 +40,7 @@ class ServerStartError(RuntimeError):
     """Raised when the LAN server cannot start (missing folder, port conflict, etc.)."""
 
 
-class LocalFlixState:
+class BeamKinoState:
     """Shared thread-safe runtime state used by both Admin and Media servers."""
 
     def __init__(self, config_store: ConfigStore | None = None) -> None:
@@ -65,8 +65,8 @@ class ServerService:
 
     def __init__(
         self,
-        state: LocalFlixState,
-        media_app_factory: Callable[[LocalFlixState], Any],
+        state: BeamKinoState,
+        media_app_factory: Callable[[BeamKinoState], Any],
         *,
         admin_port: int = 8079,
     ) -> None:
@@ -258,7 +258,7 @@ class ServerService:
                 startup_error.append(exc)
                 started_event.set()
 
-        thread = threading.Thread(target=_serve, name="localflix-media-server", daemon=True)
+        thread = threading.Thread(target=_serve, name="beamkino-media-server", daemon=True)
         thread.start()
         started_event.wait(timeout=5.0)
 

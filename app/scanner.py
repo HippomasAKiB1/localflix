@@ -14,7 +14,7 @@ import anyio
 
 from app.ids import PathSecurityError, compute_opaque_id, is_within_root, normalize_rel_path
 
-logger = logging.getLogger("localflix.scanner")
+logger = logging.getLogger("beamkino.scanner")
 
 # Formats that often require conversion or specific mobile player support when ffprobe is absent
 MAY_NOT_PLAY_EXTS: frozenset[str] = frozenset({".mkv", ".avi", ".ts", ".mpg", ".mpeg", ".3gp"})

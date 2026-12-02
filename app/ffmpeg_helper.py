@@ -15,7 +15,7 @@ from typing import Any
 
 import anyio
 
-logger = logging.getLogger("localflix.ffmpeg")
+logger = logging.getLogger("beamkino.ffmpeg")
 
 _TEXT_FFMPEG_SUB_CODECS: frozenset[str] = frozenset(
     {"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"}

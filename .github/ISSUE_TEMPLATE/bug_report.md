@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug or unexpected behavior in LocalFlix
+about: Report a bug or unexpected behavior in BeamKino
 title: "[Bug]: "
 labels: bug
 ---
@@ -15,7 +15,7 @@ A clear description of what went wrong.
 - FFmpeg installed? (Yes / No):
 
 **Steps to reproduce**
-1. Start LocalFlix with ...
+1. Start BeamKino with ...
 2. On phone, open ...
 3. Observe error:
 

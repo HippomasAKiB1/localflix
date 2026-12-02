@@ -1,1 +1,1 @@
-"""FastAPI API routers for LocalFlix."""
+"""FastAPI API routers for BeamKino."""

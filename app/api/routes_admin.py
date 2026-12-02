@@ -18,7 +18,7 @@ from app.firewall import request_uac_firewall_allow
 from app.picker import PickerUnavailableError, pick_folder_async
 from app.scanner import InvalidFolderError
 from app.services.server_service import (
-    LocalFlixState,
+    BeamKinoState,
     ServerAlreadyRunningError,
     ServerStartError,
 )
@@ -43,7 +43,7 @@ class SettingsPayload(BaseModel):
     language: str | None = None
 
 
-def create_admin_router(state: LocalFlixState) -> APIRouter:
+def create_admin_router(state: BeamKinoState) -> APIRouter:
     """Create the Admin router (enforced loopback-only by security middleware)."""
     router = APIRouter()
 

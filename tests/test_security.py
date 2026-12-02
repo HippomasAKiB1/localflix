@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.security import (
     SESSION_COOKIE_NAME,
+    BeamKinoSecurityMiddleware,
     HostValidator,
-    LocalFlixSecurityMiddleware,
     SessionManager,
     TokenRateLimiter,
     make_viewer_dependency,
@@ -30,11 +30,11 @@ def _build_test_app(
     host_validator = HostValidator(
         enabled=host_check_enabled,
         lan_ips={"192.168.1.50"},
-        mdns_hostname="localflix",
+        mdns_hostname="beamkino",
     )
 
     app.add_middleware(
-        LocalFlixSecurityMiddleware,
+        BeamKinoSecurityMiddleware,
         host_validator=host_validator,
         allow_admin_routes=allow_admin_routes,
     )
@@ -148,7 +148,7 @@ def test_host_header_dns_rebinding_defense() -> None:
 
     mdns_client = TestClient(
         app,
-        base_url="http://localflix.local:8080",
+        base_url="http://beamkino.local:8080",
         client=("192.168.1.88", 55112),
     )
     resp_ok = mdns_client.get(f"/?t={session_mgr.token}", follow_redirects=False)

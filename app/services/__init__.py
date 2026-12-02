@@ -1,1 +1,1 @@
-"""Services layer for LocalFlix."""
+"""Services layer for BeamKino."""

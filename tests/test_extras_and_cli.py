@@ -11,7 +11,7 @@ from app.config import ConfigStore
 from app.firewall import FIREWALL_RULE_NAME, build_firewall_netsh_args, format_firewall_command
 from app.main import create_app
 from app.services.media_service import classify_compatibility
-from app.services.server_service import LocalFlixState
+from app.services.server_service import BeamKinoState
 from app.tray import TrayController
 
 
@@ -26,7 +26,7 @@ def test_cli_arg_parsing() -> None:
 
 
 def test_firewall_netsh_command_scoped_to_private_and_program() -> None:
-    exe = r"C:\LocalFlix\.venv\Scripts\python.exe"
+    exe = r"C:\BeamKino\.venv\Scripts\python.exe"
     args = build_firewall_netsh_args(exe)
     assert "profile=private" in args
     assert "action=allow" in args
@@ -68,7 +68,7 @@ def test_transcode_disabled_by_default(tmp_path: Path) -> None:
     media.mkdir()
     (media / "video.mkv").write_bytes(b"mkv")
 
-    state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
+    state = BeamKinoState(config_store=ConfigStore(tmp_path / "data"))
     state.config = state.config.model_copy(update={"media_root": str(media)})
     state.media_service.update_config(state.config)
     scan_res = state.media_service.rescan_sync()

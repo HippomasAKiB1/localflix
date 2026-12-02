@@ -22,7 +22,7 @@ from app.scanner import (
     scan_directory_async,
 )
 
-logger = logging.getLogger("localflix.media_service")
+logger = logging.getLogger("beamkino.media_service")
 
 _EPISODE_RE = re.compile(
     r"^(?P<series>.+?)[\s._-]+(?:S(?P<season>\d{1,2})E(?P<episode>\d{1,3})|"

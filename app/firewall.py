@@ -10,13 +10,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
-logger = logging.getLogger("localflix.firewall")
+logger = logging.getLogger("beamkino.firewall")
 
-FIREWALL_RULE_NAME = "LocalFlix Media Server (Private)"
+FIREWALL_RULE_NAME = "BeamKino Media Server (Private)"
 
 
 def build_firewall_netsh_args(program_path: str | None = None) -> list[str]:
-    """Return exact netsh argument list scoped to Private profile and the Python/LocalFlix exe."""
+    """Return exact netsh argument list scoped to Private profile and the Python/BeamKino exe."""
     exe = str(Path(program_path or sys.executable).resolve())
     return [
         "advfirewall",
@@ -98,11 +98,11 @@ def inspect_windows_firewall(program_path: str | None = None) -> dict[str, Any]:
 
     likely_blocking = private_enabled and not rule_present
     msg = (
-        "Private-network allow rule is configured for LocalFlix."
+        "Private-network allow rule is configured for BeamKino."
         if rule_present
         else (
             "Windows Firewall may block incoming connections from your phone on Private Wi-Fi. "
-            "You can allow LocalFlix explicitly with the UAC button below."
+            "You can allow BeamKino explicitly with the UAC button below."
             if likely_blocking
             else "Windows Private Firewall is currently off."
         )

@@ -9,7 +9,7 @@ from typing import Any
 
 _QUERY_TOKEN_RE = re.compile(r"([?&](?:t|token|auth)=)([^&\s\"']+)", re.IGNORECASE)
 _HEADER_SECRET_RE = re.compile(
-    r"((?:Authorization:\s*Bearer\s+|Cookie:\s*|Set-Cookie:\s*|localflix_session=))([^\s;,\r\n\"']+)",
+    r"((?:Authorization:\s*Bearer\s+|Cookie:\s*|Set-Cookie:\s*|beamkino_session=))([^\s;,\r\n\"']+)",
     re.IGNORECASE,
 )
 
@@ -82,14 +82,14 @@ class RedactingFilter(logging.Filter):
 
 
 def configure_logging(level: int = logging.INFO) -> logging.Logger:
-    """Configure LocalFlix and Uvicorn loggers with token redaction."""
+    """Configure BeamKino and Uvicorn loggers with token redaction."""
     redacting_filter = RedactingFilter()
     formatter = logging.Formatter(
         fmt="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
-    root_app_logger = logging.getLogger("localflix")
+    root_app_logger = logging.getLogger("beamkino")
     root_app_logger.setLevel(level)
     if not root_app_logger.handlers:
         handler = logging.StreamHandler()

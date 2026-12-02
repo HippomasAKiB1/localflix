@@ -1,4 +1,4 @@
-"""PyInstaller build script for packaging LocalFlix as a Windows executable."""
+"""PyInstaller build script for packaging BeamKino as a Windows executable."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def main() -> int:
         "--noconfirm",
         "--clean",
         "--name",
-        "LocalFlix",
+        "BeamKino",
         "--onedir",
         "--add-data",
         f"{static_src}{sep}app/static",

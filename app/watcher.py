@@ -9,7 +9,7 @@ from collections.abc import Callable, Coroutine
 from pathlib import Path
 from typing import Any
 
-logger = logging.getLogger("localflix.watcher")
+logger = logging.getLogger("beamkino.watcher")
 
 
 class FolderWatcher:

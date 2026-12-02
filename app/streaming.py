@@ -17,7 +17,7 @@ import anyio
 from fastapi import Request, Response
 from fastapi.responses import StreamingResponse
 
-logger = logging.getLogger("localflix.streaming")
+logger = logging.getLogger("beamkino.streaming")
 
 VIDEO_MIME_TYPES: dict[str, str] = {
     ".mp4": "video/mp4",

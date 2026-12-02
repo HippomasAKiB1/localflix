@@ -1,4 +1,4 @@
-# LocalFlix Verification Matrix
+# BeamKino Verification Matrix
 
 This report records every verification item honestly, distinguishing between **Automated** checks run in this repository, **Manual-by-agent** live local checks, and **Requires human** checks (physical Wi-Fi/phone/GUI verification).
 
@@ -30,7 +30,7 @@ This report records every verification item honestly, distinguishing between **A
 
 Before tagging a public release, verify the following on a real Windows 11 laptop + phone on the same Wi-Fi:
 
-1. **Launcher & Folder Picker:** Double-click `start_localflix.bat` -> confirm Host Dashboard opens at `http://127.0.0.1:8079/admin`, click **Browse…**, select a real video folder, and confirm video count updates.
+1. **Launcher & Folder Picker:** Double-click `start_beamkino.bat` -> confirm Host Dashboard opens at `http://127.0.0.1:8079/admin`, click **Browse…**, select a real video folder, and confirm video count updates.
 2. **Phone QR & Clean Cookie Redirect:** Scan the QR code with Android Chrome and/or iOS Safari -> confirm the phone loads the library without `?t=` remaining in the URL.
 3. **Real Video Playback & Subtitles:** Play an `.mp4` (H.264/AAC) video with a matching `.srt` file; test timeline scrubbing, double-tap `±10s`, fullscreen (and iOS native fullscreen behavior), lock-screen Media Session controls, and resume after closing/reopening the tab.
 4. **Role Isolation:** From the phone, browse to `http://<laptop-ip>:<port>/admin` or `/api/admin/status` -> confirm HTTP `403` is returned.

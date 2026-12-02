@@ -1,12 +1,12 @@
-# Contributing to LocalFlix
+# Contributing to BeamKino
 
-Thank you for your interest in contributing to LocalFlix!
+Thank you for your interest in contributing to BeamKino!
 
 ## Development Setup
 
 ```powershell
 git clone <repo-url>
-cd localflix
+cd beamkino
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```

@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "localflix_progress_v1";
-  const PREFS_KEY = "localflix_prefs_v1";
+  const STORAGE_KEY = "beamkino_progress_v1";
+  const PREFS_KEY = "beamkino_prefs_v1";
 
   const el = (id) => document.getElementById(id);
 
@@ -798,7 +798,7 @@
         }
         if (this.video.webkitEnterFullscreen) {
           this.video.webkitEnterFullscreen();
-          this._showSeekToast(window.LocalFlixI18n.t("iosFullscreenNote"));
+          this._showSeekToast(window.BeamKinoI18n.t("iosFullscreenNote"));
         }
       } catch (_e) {
         if (this.video.webkitEnterFullscreen) {
@@ -945,9 +945,9 @@
       this.spinner.classList.add("hidden");
       this._showHudPinned();
       const err = this.video.error;
-      let msg = window.LocalFlixI18n.t("codecUnsupported");
+      let msg = window.BeamKinoI18n.t("codecUnsupported");
       if (err && err.code === 2) {
-        msg = window.LocalFlixI18n.t("networkError");
+        msg = window.BeamKinoI18n.t("networkError");
       }
       this.playerAlertText.textContent = msg;
       this.playerAlert.classList.remove("hidden");
@@ -981,7 +981,7 @@
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: item.name,
-          artist: "LocalFlix",
+          artist: "BeamKino",
         });
         navigator.mediaSession.setActionHandler("play", () => this.video.play());
         navigator.mediaSession.setActionHandler("pause", () => this.video.pause());
@@ -1002,12 +1002,12 @@
     }
   }
 
-  window.LocalFlixStorage = {
+  window.BeamKinoStorage = {
     getPrefs,
     savePrefs,
     getAllProgress,
     getProgress,
     clearAllProgress,
   };
-  window.LocalFlixPlayerController = PlayerController;
+  window.BeamKinoPlayerController = PlayerController;
 })();

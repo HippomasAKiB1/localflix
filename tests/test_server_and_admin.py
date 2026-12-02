@@ -12,16 +12,16 @@ from app.config import ConfigStore
 from app.main import create_admin_app, create_app, create_media_app
 from app.network import NetworkCandidate, find_available_port
 from app.services.server_service import (
-    LocalFlixState,
+    BeamKinoState,
     ServerAlreadyRunningError,
     ServerService,
     ServerStartError,
 )
 
 
-def _make_state(tmp_path: Path) -> tuple[LocalFlixState, ServerService]:
+def _make_state(tmp_path: Path) -> tuple[BeamKinoState, ServerService]:
     store = ConfigStore(tmp_path / "data")
-    state = LocalFlixState(config_store=store)
+    state = BeamKinoState(config_store=store)
     admin_port = find_available_port(18200, host="127.0.0.1")
     svc = ServerService(state, create_media_app, admin_port=admin_port)
     state.server_service = svc

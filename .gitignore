@@ -33,11 +33,12 @@ coverage.xml
 htmlcov/
 .ruff_cache/
 
-# LocalFlix runtime config/cache (never commit secrets or local paths)
+# BeamKino runtime config/cache (never commit secrets or local paths)
+.beamkino/
 .localflix/
-*.localflix.json
-localflix_config.json
-localflix_secret.key
+*.beamkino.json
+beamkino_config.json
+beamkino_secret.key
 
 # Logs & OS
 *.log

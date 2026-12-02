@@ -11,7 +11,7 @@ from app.config import ConfigStore
 from app.main import create_admin_app, create_app, create_media_app
 from app.network import NetworkCandidate, find_available_port, parse_linux_ip_json
 from app.scanner import FolderItem, MediaItem, ScanResult
-from app.services.server_service import LocalFlixState, ServerService
+from app.services.server_service import BeamKinoState, ServerService
 from app.subtitles import load_subtitle_as_vtt
 
 
@@ -56,7 +56,7 @@ def test_admin_endpoints_and_sse_stream(tmp_path: Path, monkeypatch) -> None:  #
     )
 
     store = ConfigStore(tmp_path / "data")
-    state = LocalFlixState(config_store=store)
+    state = BeamKinoState(config_store=store)
     admin_port = find_available_port(18500, host="127.0.0.1")
     svc = ServerService(state, create_media_app, admin_port=admin_port)
     state.server_service = svc
@@ -106,7 +106,7 @@ def test_vtt_sanitization_and_viewer_misc(tmp_path: Path) -> None:
     assert "<script>" not in vtt_clean
     assert "<i>ok</i>" in vtt_clean
 
-    state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
+    state = BeamKinoState(config_store=ConfigStore(tmp_path / "data"))
     state.config = state.config.model_copy(update={"media_root": str(media)})
     state.media_service.update_config(state.config)
     scan_res = state.media_service.rescan_sync()
@@ -127,7 +127,7 @@ def test_vtt_sanitization_and_viewer_misc(tmp_path: Path) -> None:
 
 
 def test_large_library_10k_pagination_and_search(tmp_path: Path) -> None:
-    state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
+    state = BeamKinoState(config_store=ConfigStore(tmp_path / "data"))
     items = [
         MediaItem(
             id=f"id_{i:05d}",

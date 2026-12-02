@@ -20,7 +20,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from app.logging_setup import GLOBAL_TOKEN_REDACTOR
 from app.network import is_allowed_lan_ip, is_loopback_ip
 
-SESSION_COOKIE_NAME = "localflix_session"
+SESSION_COOKIE_NAME = "beamkino_session"
 
 STRICT_CSP = (
     "default-src 'self'; "
@@ -243,7 +243,7 @@ def apply_security_headers(response: Response) -> None:
     response.headers.setdefault("Content-Security-Policy", STRICT_CSP)
 
 
-class LocalFlixSecurityMiddleware(BaseHTTPMiddleware):
+class BeamKinoSecurityMiddleware(BaseHTTPMiddleware):
     """Enforces private-IP filtering, Host validation, loopback admin isolation, and CSP."""
 
     def __init__(
@@ -345,14 +345,14 @@ def _build_same_origin_handoff_html(clean_target: str) -> str:
         '  <meta charset="utf-8">\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f'  <meta http-equiv="refresh" content="0;url={safe_target}">\n'
-        "  <title>Connecting to LocalFlix…</title>\n"
+        "  <title>Connecting to BeamKino…</title>\n"
         '  <link rel="stylesheet" href="/static/css/auth.css">\n'
         "</head>\n"
         f'<body data-target="{safe_target}">\n'
         '  <main class="auth-card">\n'
         '    <div class="brand">\n'
         '      <img src="/static/icon.svg" alt="" width="32" height="32">\n'
-        "      <h1>Connecting to LocalFlix…</h1>\n"
+        "      <h1>Connecting to BeamKino…</h1>\n"
         "    </div>\n"
         "    <p>Setting up your private session. If not redirected automatically, tap below.</p>\n"
         f'    <a class="btn" href="{safe_target}">Continue to Library</a>\n'
@@ -375,14 +375,14 @@ def _build_connect_prompt_html(error_message: str | None = None) -> str:
         "<head>\n"
         '  <meta charset="utf-8">\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        "  <title>LocalFlix — Connect</title>\n"
+        "  <title>BeamKino — Connect</title>\n"
         '  <link rel="stylesheet" href="/static/css/auth.css">\n'
         "</head>\n"
         "<body>\n"
         '  <main class="auth-card">\n'
         '    <div class="brand">\n'
         '      <img src="/static/icon.svg" alt="" width="32" height="32">\n'
-        "      <h1>LocalFlix</h1>\n"
+        "      <h1>BeamKino</h1>\n"
         "    </div>\n"
         f"    {err_html}\n"
         "    <p>Your session is missing or expired. Scan the QR code on the host computer, "

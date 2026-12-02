@@ -1,11 +1,11 @@
-"""Optional mDNS (zeroconf) publisher for localflix.local with safe fallback."""
+"""Optional mDNS (zeroconf) publisher for beamkino.local with safe fallback."""
 
 from __future__ import annotations
 
 import logging
 import socket
 
-logger = logging.getLogger("localflix.mdns")
+logger = logging.getLogger("beamkino.mdns")
 
 
 class MdnsPublisher:
@@ -24,14 +24,14 @@ class MdnsPublisher:
             logger.info("zeroconf is not installed; skipping mDNS advertisement.")
             return None
 
-        clean_name = "".join(ch for ch in name.lower() if ch.isalnum() or ch == "-") or "localflix"
+        clean_name = "".join(ch for ch in name.lower() if ch.isalnum() or ch == "-") or "beamkino"
         fqdn = f"{clean_name}.local."
         service_type = "_http._tcp.local."
         try:
             zc = Zeroconf(ip_version=IPVersion.V4Only)
             info = ServiceInfo(
                 service_type,
-                f"LocalFlix ({clean_name}).{service_type}",
+                f"BeamKino ({clean_name}).{service_type}",
                 addresses=[socket.inet_aton(ip)],
                 port=port,
                 properties={"path": "/"},

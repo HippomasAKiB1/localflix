@@ -7,7 +7,7 @@ import threading
 import webbrowser
 from collections.abc import Callable
 
-logger = logging.getLogger("localflix.tray")
+logger = logging.getLogger("beamkino.tray")
 
 
 class TrayController:
@@ -40,10 +40,10 @@ class TrayController:
 
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", _open_dash, default=True),
-            pystray.MenuItem("Stop LocalFlix", _stop_app),
+            pystray.MenuItem("Stop BeamKino", _stop_app),
         )
-        self._icon = pystray.Icon("localflix", img, "LocalFlix", menu)
-        self._thread = threading.Thread(target=self._icon.run, name="localflix-tray", daemon=True)
+        self._icon = pystray.Icon("beamkino", img, "BeamKino", menu)
+        self._thread = threading.Thread(target=self._icon.run, name="beamkino-tray", daemon=True)
         self._thread.start()
         return True
 

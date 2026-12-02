@@ -21,7 +21,7 @@
     },
   };
 
-  window.LocalFlixI18n = {
+  window.BeamKinoI18n = {
     lang: "en",
     t(key) {
       const dict = MESSAGES[this.lang] || MESSAGES.en;

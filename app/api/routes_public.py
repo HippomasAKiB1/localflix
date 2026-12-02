@@ -23,7 +23,7 @@ from app.mkv_subtitles import (
     probe_mkv_info,
 )
 from app.security import make_viewer_dependency
-from app.services.server_service import LocalFlixState
+from app.services.server_service import BeamKinoState
 from app.streaming import build_media_response
 from app.subtitles import SubtitleError, load_subtitle_as_vtt, sanitize_webvtt
 
@@ -40,7 +40,7 @@ def detect_browser_class(user_agent: str) -> str:
     return "desktop"
 
 
-def create_public_router(state: LocalFlixState) -> APIRouter:
+def create_public_router(state: BeamKinoState) -> APIRouter:
     """Create viewer-facing routes protected by token/cookie authentication."""
     require_viewer = make_viewer_dependency(state.session_manager, state.rate_limiter)
     router = APIRouter(dependencies=[Depends(require_viewer)])

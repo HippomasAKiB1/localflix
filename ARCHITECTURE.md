@@ -1,12 +1,12 @@
-# LocalFlix Architecture
+# BeamKino Architecture
 
 ## Overview
 
-LocalFlix turns a Windows laptop (and Linux/macOS hosts) into a lightweight, self-hosted local-network video server for mobile phones and browsers on the same Wi-Fi network. It requires **no FFmpeg**, **no database**, and **no internet connection** after installation.
+BeamKino turns a Windows laptop (and Linux/macOS hosts) into a lightweight, self-hosted local-network video server for mobile phones and browsers on the same Wi-Fi network. It requires **no FFmpeg**, **no database**, and **no internet connection** after installation.
 
 ```
 +-------------------------------------------------------------------+
-|                        LocalFlix Process                          |
+|                        BeamKino Process                          |
 |                                                                   |
 |  +-----------------------------+   +---------------------------+  |
 |  |  Admin Control Server       |   |  LAN Media Viewer Server  |  |
@@ -69,7 +69,7 @@ LocalFlix turns a Windows laptop (and Linux/macOS hosts) into a lightweight, sel
   - Supports mobile hotspot interfaces and multi-candidate selection in the Admin UI.
   - Falls back to UDP connect probe (`8.8.8.8:80`, no packet sent) or hostname resolution when adapter enumeration fails.
 - **Windows / Network Limitations**:
-  - **Windows Defender Firewall**: Unprivileged apps cannot silently open firewall ports. LocalFlix detects private-profile listening status and offers an explicit opt-in helper that displays the exact `netsh` / PowerShell command and requests UAC elevation only when the user clicks "Allow in Firewall".
+  - **Windows Defender Firewall**: Unprivileged apps cannot silently open firewall ports. BeamKino detects private-profile listening status and offers an explicit opt-in helper that displays the exact `netsh` / PowerShell command and requests UAC elevation only when the user clicks "Allow in Firewall".
   - **Unencrypted HTTP**: Traffic on the Wi-Fi LAN uses plain HTTP (self-signed HTTPS causes browser/mobile trust warnings for raw LAN IPs). Documented clearly in `SECURITY.md`.
-  - **Browser Codec Support**: Mobile browsers (especially iOS Safari and Android Chrome) do not natively decode all MKV/AVI/AC3/DTS/HEVC streams. Without FFmpeg, LocalFlix warns users clearly; with optional FFmpeg enabled, it can remux/transcode on demand.
-  - **tkinter Threading**: On Windows, `tkinter` folder dialogs must not block the Uvicorn asyncio event loop. LocalFlix runs the native picker in an isolated short-lived subprocess (`python -m app.picker`) with a clean timeout and a manual path-entry fallback for headless environments.
+  - **Browser Codec Support**: Mobile browsers (especially iOS Safari and Android Chrome) do not natively decode all MKV/AVI/AC3/DTS/HEVC streams. Without FFmpeg, BeamKino warns users clearly; with optional FFmpeg enabled, it can remux/transcode on demand.
+  - **tkinter Threading**: On Windows, `tkinter` folder dialogs must not block the Uvicorn asyncio event loop. BeamKino runs the native picker in an isolated short-lived subprocess (`python -m app.picker`) with a clean timeout and a manual path-entry fallback for headless environments.

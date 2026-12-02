@@ -1,4 +1,4 @@
-# LocalFlix Implementation Plan
+# BeamKino Implementation Plan
 
 ## Phase 0: Workspace Inspection & Planning
 - Verify Python, OS, git, ruff, and FFmpeg availability.
@@ -6,7 +6,7 @@
 - Commit Phase 0.
 
 ## Phase 1: Core Modules & Tests
-- `app/config.py`: Pydantic settings model, persistent config in `.localflix/config.json`, per-install HMAC secret in `.localflix/secret.key`, configurable media/subtitle extension allowlists.
+- `app/config.py`: Pydantic settings model, persistent config in `.beamkino/config.json`, per-install HMAC secret in `.beamkino/secret.key`, configurable media/subtitle extension allowlists.
 - `app/logging_setup.py`: Structured logging with token/cookie redaction filter (`?t=...`, `token=...`, headers).
 - `app/ids.py`: Deterministic HMAC-SHA256 opaque IDs and secure path resolution/containment (blocking traversal, ADS, reserved Windows device names, symlink/junction escapes).
 - `app/scanner.py`: Non-blocking directory scanner (`os.scandir` off event loop), recursive walk with junction/symlink loop & escape protection, folder tree/breadcrumbs, search, sort, pagination, stats.
@@ -36,13 +36,13 @@
 
 ## Phase 6: Optional Features, Packaging & CI
 - Series grouping & auto-play next episode (UI + API).
-- `app/mdns.py`: Optional `zeroconf` `localflix.local` publisher with IP fallback.
+- `app/mdns.py`: Optional `zeroconf` `beamkino.local` publisher with IP fallback.
 - `app/ffmpeg_helper.py`: Optional `ffprobe` codec detection, lazy thumbnail generation, and opt-in remux/transcode endpoint with warnings.
 - `app/watcher.py`: Optional `watchdog` auto-rescan.
 - `app/tray.py`: Optional system tray integration.
 - `app/firewall.py`: Opt-in Windows Defender Firewall diagnostic & UAC-prompted `netsh`/PowerShell helper.
 - Allow-downloads toggle, PWA `manifest.json` + icon, minimal i18n dictionary scaffolding.
-- `run.py` (auto-`.venv` safe launcher + CLI flags) and `start_localflix.bat`.
+- `run.py` (auto-`.venv` safe launcher + CLI flags) and `start_beamkino.bat`.
 - `scripts/build_exe.py` (PyInstaller build script) and `.github/` workflows (CI + release + templates).
 - Phase 6 pytest suite + commit.
 

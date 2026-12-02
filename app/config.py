@@ -47,7 +47,7 @@ def normalize_ext_list(exts: list[str]) -> list[str]:
 
 
 class AppConfig(BaseModel):
-    """Runtime and persisted configuration for LocalFlix."""
+    """Runtime and persisted configuration for BeamKino."""
 
     media_root: str | None = None
     preferred_port: int = Field(default=8080, ge=1024, le=65535)
@@ -60,7 +60,7 @@ class AppConfig(BaseModel):
     chunk_size_bytes: int = Field(default=DEFAULT_CHUNK_SIZE, ge=MIN_CHUNK_SIZE, le=MAX_CHUNK_SIZE)
     allow_downloads: bool = False
     enable_mdns: bool = False
-    mdns_name: str = "localflix"
+    mdns_name: str = "beamkino"
     enable_watcher: bool = False
     enable_ffmpeg_transcode: bool = False
     max_subtitle_bytes: int = Field(default=5 * 1024 * 1024, ge=65536, le=20 * 1024 * 1024)
@@ -78,7 +78,7 @@ class AppConfig(BaseModel):
     @classmethod
     def _clean_mdns_name(cls, value: str) -> str:
         cleaned = "".join(ch for ch in value.strip().lower() if ch.isalnum() or ch == "-")
-        return cleaned or "localflix"
+        return cleaned or "beamkino"
 
     @field_validator("media_root")
     @classmethod
@@ -91,10 +91,10 @@ class AppConfig(BaseModel):
 
 def default_data_dir() -> Path:
     """Return the local data directory for config and per-install secret."""
-    env_dir = os.environ.get("LOCALFLIX_DATA_DIR")
+    env_dir = os.environ.get("BEAMKINO_DATA_DIR")
     if env_dir:
         return Path(env_dir).expanduser().resolve()
-    project_local = Path(__file__).resolve().parent.parent / ".localflix"
+    project_local = Path(__file__).resolve().parent.parent / ".beamkino"
     return project_local
 
 

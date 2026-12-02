@@ -3,14 +3,14 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "localflix"
+name = "beamkino"
 version = "0.1.0"
 description = "Lightweight, self-hosted local-network video streaming server for phones on the same Wi-Fi."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 authors = [
-    { name = "LocalFlix Contributors" },
+    { name = "BeamKino Contributors" },
 ]
 keywords = ["streaming", "local-network", "media-server", "fastapi", "lan"]
 classifiers = [
@@ -50,7 +50,7 @@ dev = [
 ]
 
 [project.scripts]
-localflix = "run:main"
+beamkino = "run:main"
 
 [tool.setuptools.packages.find]
 include = ["app*"]

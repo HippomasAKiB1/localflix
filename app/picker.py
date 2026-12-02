@@ -22,7 +22,7 @@ def _run_tk_dialog() -> str | None:
     with contextlib.suppress(tk.TclError):
         root.attributes("-topmost", True)
     root.update()
-    selected = filedialog.askdirectory(title="Select LocalFlix Media Folder", mustexist=True)
+    selected = filedialog.askdirectory(title="Select BeamKino Media Folder", mustexist=True)
     root.destroy()
     return selected or None
 

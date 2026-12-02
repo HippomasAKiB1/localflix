@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import ConfigStore
 from app.main import create_app
 from app.mkv_subtitles import extract_mkv_subtitle_vtt, probe_mkv_info, probe_mkv_subtitles
-from app.services.server_service import LocalFlixState
+from app.services.server_service import BeamKinoState
 
 
 def _encode_vint_size(n: int) -> bytes:
@@ -117,7 +117,7 @@ def test_api_exposes_and_serves_embedded_mkv_subtitles(tmp_path: Path) -> None:
     assert info.video_codec == "h264"
     assert info.audio_codec == "ac3"
 
-    state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
+    state = BeamKinoState(config_store=ConfigStore(tmp_path / "data"))
     state.config = state.config.model_copy(update={"media_root": str(media)})
     state.media_service.update_config(state.config)
     scan_res = state.media_service.rescan_sync()

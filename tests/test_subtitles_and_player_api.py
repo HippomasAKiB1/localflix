@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.config import ConfigStore
 from app.main import create_app
-from app.services.server_service import LocalFlixState
+from app.services.server_service import BeamKinoState
 from app.subtitles import SubtitleError, load_subtitle_as_vtt, srt_to_webvtt
 
 
@@ -71,7 +71,7 @@ def test_viewer_library_series_subtitles_and_downloads(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
+    state = BeamKinoState(config_store=ConfigStore(tmp_path / "data"))
     state.config = state.config.model_copy(
         update={"media_root": str(media), "allow_downloads": False}
     )
@@ -92,7 +92,7 @@ def test_viewer_library_series_subtitles_and_downloads(tmp_path: Path) -> None:
 
     r_home = client.get("/")
     assert r_home.status_code == 200
-    assert "LocalFlix" in r_home.text
+    assert "BeamKino" in r_home.text
 
     # Root listing shows Cosmos folder
     r_root = client.get("/api/library")

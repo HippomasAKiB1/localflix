@@ -1,17 +1,17 @@
-# LocalFlix
+# BeamKino
 
 [![CI](https://img.shields.io/badge/CI-Windows%20%7C%20Ubuntu-blue)](#testing)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/SemVer-0.1.0-informational)](CHANGELOG.md)
 
-**LocalFlix** is a lightweight, self-hosted local-network video streaming server that turns a Windows laptop (or Linux/macOS machine) into a private streaming library for phones and tablets on the same Wi-Fi network — with **no FFmpeg required**, **no database**, **no cloud account**, and **no internet needed after installation**.
+**BeamKino** is a lightweight, self-hosted local-network video streaming server that turns a Windows laptop (or Linux/macOS machine) into a private streaming library for phones and tablets on the same Wi-Fi network — with **no FFmpeg required**, **no database**, **no cloud account**, and **no internet needed after installation**.
 
 > [!IMPORTANT]
-> **Disclaimer:** Use LocalFlix only with media you own or have the legal right to access and view. This project provides no media content, no DRM circumvention, and no piracy features.
+> **Disclaimer:** Use BeamKino only with media you own or have the legal right to access and view. This project provides no media content, no DRM circumvention, and no piracy features.
 
 > [!NOTE]
-> **Project Name Check:** Several smaller/personal GitHub repositories also use variations of the name `localflix` (for example `iKevinShah/localflix`, `09satishgs/local-flix`, and `krshrimali/localflix`), though there is no single dominant flagship product or registered project under this name.
+> **Project Name Check:** Checked web, GitHub, and PyPI on 2026-12-03 — **BeamKino** (`beamkino`) has no colliding GitHub repository, PyPI package, or streaming application.
 
 ---
 
@@ -25,13 +25,13 @@
   - Recursive scanning with symlink/junction escape protection, breadcrumbs, search, sort (name, size, date), pagination, series grouping, and "Continue Watching" resume (`localStorage`).
   - Custom accessible controls: play/pause, buffered timeline, double-tap `±10s`, playback speed (`0.75x–2x`), fullscreen (with iOS Safari fallback notice), Picture-in-Picture, Media Session lock-screen controls, Screen Wake Lock, and desktop keyboard shortcuts.
   - Auto-matched and manual `.srt` / `.vtt` subtitles (UTF-8 BOM, UTF-16, CP1252/Latin-1 decoding, sanitized WebVTT output).
-- **Zero-FFmpeg Core + Optional Extras**: Works out of the box without FFmpeg; detects optional `ffprobe`/`ffmpeg` (lazy metadata, thumbnails, opt-in transcoding with CPU/battery warning), optional `zeroconf` (`localflix.local`), optional `watchdog` auto-rescan, optional `pystray` tray icon, PWA manifest, and an opt-in UAC-prompted Windows Firewall helper.
+- **Zero-FFmpeg Core + Optional Extras**: Works out of the box without FFmpeg; detects optional `ffprobe`/`ffmpeg` (lazy metadata, thumbnails, opt-in transcoding with CPU/battery warning), optional `zeroconf` (`beamkino.local`), optional `watchdog` auto-rescan, optional `pystray` tray icon, PWA manifest, and an opt-in UAC-prompted Windows Firewall helper.
 
 ---
 
 ## Supported Formats & Mobile Codec Limits
 
-LocalFlix streams original files directly by default without transcoding. Whether a file plays in your phone's browser depends on your phone's built-in media decoders:
+BeamKino streams original files directly by default without transcoding. Whether a file plays in your phone's browser depends on your phone's built-in media decoders:
 
 | Extension | Typical Codecs | Android Chrome | iOS Safari | Notes |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ LocalFlix streams original files directly by default without transcoding. Whethe
 | `.webm` | VP8/VP9 + Opus/Vorbis | Plays natively | Partial (VP9 in newer iOS) | Good on Android and desktop browsers. |
 | `.mov` | H.264 + AAC | Usually plays | Plays natively | HEVC `.mov` may fail on older Android devices. |
 | `.mkv` | H.264/HEVC + AAC/AC3/DTS | Inconsistent | Usually fails | Container often rejected on iOS; AC3/DTS audio usually silent or fails. |
-| `.avi`, `.mpg`, `.mpeg`, `.ts`, `.3gp` | MPEG-4/MPEG-2/H.264 | Often fails | Usually fails | Legacy containers/codecs; LocalFlix warns "May not play" unless FFmpeg mode is enabled. |
+| `.avi`, `.mpg`, `.mpeg`, `.ts`, `.3gp` | MPEG-4/MPEG-2/H.264 | Often fails | Usually fails | Legacy containers/codecs; BeamKino warns "May not play" unless FFmpeg mode is enabled. |
 
 > **Note on Subtitles:** External `.srt` and `.vtt` files inside your shared folder are converted and served as WebVTT. Embedded text subtitle tracks inside `.mkv`/`.webm` (`S_TEXT/UTF8`, `S_TEXT/ASS`, `S_TEXT/SSA`, `S_TEXT/WEBVTT`) are also extracted automatically without FFmpeg; other embedded text tracks (such as `.mp4` `mov_text`) are extracted when optional `ffmpeg`/`ffprobe` is installed. Bitmap subtitles (PGS/VobSub) cannot be rendered in browser `<track>` elements.
 
@@ -53,7 +53,7 @@ LocalFlix streams original files directly by default without transcoding. Whethe
 
 ### Launch (Recommended)
 1. Clone or download this repository.
-2. On Windows, double-click **`start_localflix.bat`**, or run from a terminal:
+2. On Windows, double-click **`start_beamkino.bat`**, or run from a terminal:
 
 ```powershell
 python run.py
@@ -86,18 +86,18 @@ python run.py --folder "D:\Movies" --port 8080 --no-browser
 
 If your phone cannot open the address:
 1. Confirm both devices are on the same Wi-Fi network.
-2. Confirm LocalFlix is running.
+2. Confirm BeamKino is running.
 3. Check the displayed IP belongs to the laptop's active LAN connection.
-4. Check Windows Firewall permissions for Python/LocalFlix on Private networks.
+4. Check Windows Firewall permissions for Python/BeamKino on Private networks.
 5. Check client/AP isolation is not enabled on the router.
 6. Disable VPN on either device.
 7. Make sure the phone isn't using mobile data/Private DNS settings that interfere.
 
 ### Windows Firewall Helper
-LocalFlix never modifies your firewall silently. If Windows Defender Firewall is blocking incoming LAN traffic on your Private Wi-Fi profile, the **Network & Firewall** card on the Host Dashboard displays the exact `netsh` command scoped to `profile=private` and your Python executable, and offers an **Allow Private Wi-Fi (UAC Prompt)** button that triggers a standard Windows UAC confirmation dialog.
+BeamKino never modifies your firewall silently. If Windows Defender Firewall is blocking incoming LAN traffic on your Private Wi-Fi profile, the **Network & Firewall** card on the Host Dashboard displays the exact `netsh` command scoped to `profile=private` and your Python executable, and offers an **Allow Private Wi-Fi (UAC Prompt)** button that triggers a standard Windows UAC confirmation dialog.
 
 ### Port Conflicts
-If port `8080` is already in use, LocalFlix automatically scans upward (`8081`, `8082`, ...) and shows the active port in the Host Dashboard and QR code.
+If port `8080` is already in use, BeamKino automatically scans upward (`8081`, `8082`, ...) and shows the active port in the Host Dashboard and QR code.
 
 ---
 

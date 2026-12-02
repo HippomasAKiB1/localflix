@@ -29,10 +29,10 @@ jobs:
 
       - name: Package zip artifact
         shell: pwsh
-        run: Compress-Archive -Path dist/LocalFlix/* -DestinationPath LocalFlix-windows-x64.zip
+        run: Compress-Archive -Path dist/BeamKino/* -DestinationPath BeamKino-windows-x64.zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LocalFlix-windows-x64
-          path: LocalFlix-windows-x64.zip
+          name: BeamKino-windows-x64
+          path: BeamKino-windows-x64.zip

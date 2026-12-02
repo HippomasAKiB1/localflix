@@ -10,8 +10,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes_admin import create_admin_router
 from app.api.routes_public import create_public_router
-from app.security import LocalFlixSecurityMiddleware, register_security_handlers
-from app.services.server_service import LocalFlixState
+from app.security import BeamKinoSecurityMiddleware, register_security_handlers
+from app.services.server_service import BeamKinoState
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -42,13 +42,13 @@ def _register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=404, content={"detail": detail})
 
 
-def create_admin_app(state: LocalFlixState) -> FastAPI:
+def create_admin_app(state: BeamKinoState) -> FastAPI:
     """Create the loopback-only Admin Control FastAPI app."""
-    app = FastAPI(title="LocalFlix Admin", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.localflix = state
+    app = FastAPI(title="BeamKino Admin", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.beamkino = state
     _register_error_handlers(app)
     app.add_middleware(
-        LocalFlixSecurityMiddleware,
+        BeamKinoSecurityMiddleware,
         host_validator=state.host_validator,
         allow_admin_routes=True,
     )
@@ -62,13 +62,13 @@ def create_admin_app(state: LocalFlixState) -> FastAPI:
     return app
 
 
-def create_media_app(state: LocalFlixState) -> FastAPI:
+def create_media_app(state: BeamKinoState) -> FastAPI:
     """Create the LAN Media Viewer FastAPI app (no admin routes exposed)."""
-    app = FastAPI(title="LocalFlix Viewer", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.localflix = state
+    app = FastAPI(title="BeamKino Viewer", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.beamkino = state
     _register_error_handlers(app)
     app.add_middleware(
-        LocalFlixSecurityMiddleware,
+        BeamKinoSecurityMiddleware,
         host_validator=state.host_validator,
         allow_admin_routes=False,
     )
@@ -77,14 +77,14 @@ def create_media_app(state: LocalFlixState) -> FastAPI:
     return app
 
 
-def create_app(state: LocalFlixState | None = None) -> FastAPI:
+def create_app(state: BeamKinoState | None = None) -> FastAPI:
     """Create a unified FastAPI app (both admin and viewer routers with strict middleware)."""
-    shared_state = state or LocalFlixState()
-    app = FastAPI(title="LocalFlix", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.localflix = shared_state
+    shared_state = state or BeamKinoState()
+    app = FastAPI(title="BeamKino", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.beamkino = shared_state
     _register_error_handlers(app)
     app.add_middleware(
-        LocalFlixSecurityMiddleware,
+        BeamKinoSecurityMiddleware,
         host_validator=shared_state.host_validator,
         allow_admin_routes=True,
     )

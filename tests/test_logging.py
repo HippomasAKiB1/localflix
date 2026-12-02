@@ -8,7 +8,7 @@ from app.logging_setup import GLOBAL_TOKEN_REDACTOR, RedactingFilter, redact_sen
 
 
 def test_redact_sensitive_text() -> None:
-    sample = "GET /?t=superSecretToken123 HTTP/1.1 Cookie: localflix_session=abc987"
+    sample = "GET /?t=superSecretToken123 HTTP/1.1 Cookie: beamkino_session=abc987"
     redacted = redact_sensitive_text(sample)
     assert "superSecretToken123" not in redacted
     assert "abc987" not in redacted
@@ -19,11 +19,11 @@ def test_logging_filter_masks_registered_token(caplog) -> None:  # type: ignore[
     secret_tok = "tok_9f8e7d6c5b4a3210"
     GLOBAL_TOKEN_REDACTOR.register(secret_tok)
     try:
-        logger = logging.getLogger("localflix.test_redaction")
+        logger = logging.getLogger("beamkino.test_redaction")
         logger.setLevel(logging.INFO)
         filt = RedactingFilter()
         logger.addFilter(filt)
-        with caplog.at_level(logging.INFO, logger="localflix.test_redaction"):
+        with caplog.at_level(logging.INFO, logger="beamkino.test_redaction"):
             logger.info("Connecting with %s and query ?t=abc12345", secret_tok)
         assert secret_tok not in caplog.text
         assert "abc12345" not in caplog.text

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement for LocalFlix
+about: Suggest an improvement for BeamKino
 title: "[Feature]: "
 labels: enhancement
 ---
