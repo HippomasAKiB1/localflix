@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111317">
+  <title>LocalFlix</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="app-header">
+    <a href="/" class="brand-link" id="homeBrandBtn" aria-label="LocalFlix home">
+      <img src="/static/icon.svg" alt="" width="32" height="32">
+      <span>LocalFlix</span>
+    </a>
+
+    <div class="header-controls">
+      <label class="sr-only" for="searchInput">Search videos</label>
+      <input id="searchInput" type="search" placeholder="Search videos…" autocomplete="off">
+      <button id="settingsToggleBtn" class="icon-btn" type="button" aria-label="Viewer settings" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="settingsPanel" class="settings-drawer hidden" aria-label="Viewer preferences">
+    <div class="settings-inner">
+      <label class="toggle-row">
+        <input id="resumeEnabledChk" type="checkbox" checked>
+        <span>Remember playback position (Continue Watching)</span>
+      </label>
+      <label class="toggle-row">
+        <input id="autoplayNextChk" type="checkbox" checked>
+        <span>Auto-play next episode in series/folder</span>
+      </label>
+      <button id="clearHistoryBtn" class="btn btn-secondary btn-sm" type="button">Clear Watch History</button>
+    </div>
+  </section>
+
+  <main id="libraryView" class="library-main">
+    <div id="viewerNotice" class="banner hidden" role="status"></div>
+
+    <section id="continueSection" class="section hidden" aria-label="Continue watching">
+      <div class="section-head">
+        <h2>Continue Watching</h2>
+      </div>
+      <div id="continueGrid" class="continue-strip"></div>
+    </section>
+
+    <div class="toolbar">
+      <div class="view-tabs" role="tablist" aria-label="Browse mode">
+        <button id="tabFolders" class="tab-btn active" type="button" role="tab" aria-selected="true">Folders</button>
+        <button id="tabSeries" class="tab-btn" type="button" role="tab" aria-selected="false">Series</button>
+      </div>
+
+      <div class="sort-controls">
+        <label class="sr-only" for="sortSelect">Sort by</label>
+        <select id="sortSelect">
+          <option value="name">Name</option>
+          <option value="date">Date Modified</option>
+          <option value="size">File Size</option>
+        </select>
+        <button id="sortOrderBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle sort order">Asc</button>
+      </div>
+    </div>
+
+    <nav id="breadcrumbs" class="breadcrumbs" aria-label="Folder path"></nav>
+
+    <section id="foldersSection" class="section hidden" aria-label="Subfolders">
+      <div id="foldersGrid" class="folders-grid"></div>
+    </section>
+
+    <section id="videosSection" class="section" aria-label="Videos">
+      <div id="videosGrid" class="media-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <h3>No videos found</h3>
+        <p id="emptyMessage">Try clearing your search or ask the host to select a media folder.</p>
+      </div>
+      <div id="paginationBar" class="pagination hidden">
+        <button id="prevPageBtn" class="btn btn-secondary" type="button">Previous</button>
+        <span id="pageInfo" class="page-info">Page 1 of 1</span>
+        <button id="nextPageBtn" class="btn btn-secondary" type="button">Next</button>
+      </div>
+    </section>
+
+    <section id="seriesSection" class="section hidden" aria-label="Series groups">
+      <div id="seriesList" class="series-list"></div>
+    </section>
+  </main>
+
+  <section id="playerView" class="player-view hidden" aria-label="Video player">
+    <div class="player-topbar">
+      <button id="backToLibraryBtn" class="btn btn-secondary" type="button" aria-label="Back to library">
+        &larr; Library
+      </button>
+      <div class="player-title-wrap">
+        <h1 id="playerTitle" class="player-title">Video</h1>
+        <span id="playerMeta" class="player-meta"></span>
+      </div>
+      <div class="player-top-actions">
+        <a id="downloadBtn" class="btn btn-secondary hidden" href="#" download>Download</a>
+      </div>
+    </div>
+
+    <div id="playerContainer" class="player-stage" tabindex="0" aria-label="Video stage">
+      <video id="videoEl" playsinline preload="metadata" crossorigin="anonymous"></video>
+
+      <div id="tapLeftZone" class="tap-zone tap-left" aria-hidden="true"></div>
+      <div id="tapRightZone" class="tap-zone tap-right" aria-hidden="true"></div>
+      <div id="seekToast" class="seek-toast hidden" aria-live="polite"></div>
+      <div id="spinnerOverlay" class="spinner-overlay hidden" aria-label="Buffering">
+        <div class="spinner"></div>
+      </div>
+
+      <div id="nextEpisodeToast" class="next-ep-toast hidden" role="dialog" aria-label="Up next">
+        <span id="nextEpisodeLabel">Up next…</span>
+        <div class="btn-row">
+          <button id="playNextNowBtn" class="btn btn-primary btn-sm" type="button">Play Now</button>
+          <button id="cancelNextBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div id="playerControls" class="controls-bar">
+        <div class="scrubber-row">
+          <div class="scrubber-track">
+            <div id="bufferedBar" class="buffered-bar"></div>
+            <input id="seekSlider" type="range" min="0" max="1000" value="0" aria-label="Seek timeline">
+          </div>
+          <span id="timeDisplay" class="time-display">0:00 / 0:00</span>
+        </div>
+
+        <div class="controls-row">
+          <div class="ctrl-group">
+            <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play or pause">Play</button>
+            <button id="rew10Btn" class="icon-btn" type="button" aria-label="Rewind 10 seconds">-10s</button>
+            <button id="fwd10Btn" class="icon-btn" type="button" aria-label="Forward 10 seconds">+10s</button>
+            <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute or unmute">Mute</button>
+            <label class="sr-only" for="volumeSlider">Volume</label>
+            <input id="volumeSlider" class="vol-slider" type="range" min="0" max="1" step="0.05" value="1">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="sr-only" for="speedSelect">Playback speed</label>
+            <select id="speedSelect" class="ctrl-select" aria-label="Playback speed">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+
+            <label class="sr-only" for="subtitleSelect">Subtitles</label>
+            <select id="subtitleSelect" class="ctrl-select" aria-label="Subtitles">
+              <option value="">Subtitles: Off</option>
+            </select>
+
+            <button id="pipBtn" class="icon-btn hidden" type="button" aria-label="Picture in Picture">PiP</button>
+            <button id="fullscreenBtn" class="icon-btn" type="button" aria-label="Fullscreen">Full</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="playerAlert" class="banner banner-error hidden" role="alert">
+      <p id="playerAlertText"></p>
+      <div class="btn-row">
+        <button id="tryTranscodeBtn" class="btn btn-primary btn-sm hidden" type="button">
+          Try Compatibility Mode (FFmpeg)
+        </button>
+      </div>
+    </div>
+
+    <div class="episode-nav">
+      <button id="prevEpBtn" class="btn btn-secondary hidden" type="button">&larr; Previous Episode</button>
+      <button id="nextEpBtn" class="btn btn-secondary hidden" type="button">Next Episode &rarr;</button>
+    </div>
+
+    <p id="compatDetail" class="compat-note"></p>
+    <p class="shortcut-note">Desktop shortcuts: Space Play/Pause · &larr;/&rarr; &plusmn;10s · F Fullscreen · M Mute · C Subtitles</p>
+  </section>
+
+  <script src="/static/js/i18n.js" defer></script>
+  <script src="/static/js/player.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

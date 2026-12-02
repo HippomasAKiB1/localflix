@@ -18,6 +18,7 @@ from app.ffmpeg_helper import (
 from app.security import make_viewer_dependency
 from app.services.server_service import LocalFlixState
 from app.streaming import build_media_response
+from app.subtitles import SubtitleError, load_subtitle_as_vtt
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -181,6 +182,28 @@ def create_public_router(state: LocalFlixState) -> APIRouter:
             stream_ffmpeg_mp4(file_path, remux_only=remux_only, start_seconds=start),
             media_type="video/mp4",
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @router.get("/api/subtitles/{sub_id}")
+    async def viewer_subtitle(sub_id: str) -> Response:
+        resolved = state.media_service.resolve_subtitle_file(sub_id)
+        if resolved is None:
+            raise HTTPException(status_code=404, detail="Subtitle file was not found.")
+        _name, sub_path = resolved
+        try:
+            vtt_content = load_subtitle_as_vtt(
+                sub_path,
+                max_bytes=state.config.max_subtitle_bytes,
+            )
+        except SubtitleError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return Response(
+            content=vtt_content,
+            media_type="text/vtt; charset=utf-8",
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
 
     return router
