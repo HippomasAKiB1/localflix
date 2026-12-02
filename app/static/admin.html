@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LocalFlix — Host Dashboard</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/icon.svg" alt="" class="brand-logo" width="36" height="36">
+      <div>
+        <h1>LocalFlix</h1>
+        <p class="subtitle">Host Dashboard (Loopback Only)</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <span id="sseIndicator" class="pill pill-muted" aria-live="polite">Connecting…</span>
+      <span id="serverStatusBadge" class="pill pill-stopped">Stopped</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBanner" class="alert hidden" role="alert" aria-live="assertive"></div>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>Server Control</h2>
+          <div class="btn-row">
+            <button id="startBtn" class="btn btn-primary" type="button">Start Server</button>
+            <button id="stopBtn" class="btn btn-secondary" type="button" disabled>Stop Server</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="folderInput">Selected Media Folder</label>
+          <div class="input-row">
+            <input id="folderInput" type="text" placeholder="C:\Users\You\Videos" autocomplete="off">
+            <button id="setFolderBtn" class="btn btn-secondary" type="button">Apply Path</button>
+            <button id="browseBtn" class="btn btn-secondary" type="button">Browse…</button>
+            <button id="rescanBtn" class="btn btn-secondary" type="button">Rescan</button>
+          </div>
+          <p class="hint">
+            Use <strong>Browse…</strong> for the native folder picker, or paste a folder path directly.
+          </p>
+        </div>
+
+        <div class="stats-grid" aria-label="Library statistics">
+          <div class="stat-box">
+            <span class="stat-label">Videos</span>
+            <strong id="statVideos">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Folders</span>
+            <strong id="statFolders">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Size</span>
+            <strong id="statSize">0 B</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Approx. Viewers</span>
+            <strong id="statViewers" title="Distinct active cookie sessions seen in the last 5 minutes">0</strong>
+          </div>
+        </div>
+        <p id="warningsBox" class="hint hidden"></p>
+      </article>
+
+      <article class="card qr-card">
+        <div class="card-head">
+          <h2>Phone Connection</h2>
+          <button id="regenTokenBtn" class="btn btn-secondary" type="button">Regenerate Token</button>
+        </div>
+
+        <div class="qr-layout">
+          <div class="qr-frame" id="qrFrame">
+            <img id="qrImage" class="hidden" alt="QR code for phone access">
+            <p id="qrPlaceholder" class="hint">Start the server to display the phone QR code.</p>
+          </div>
+          <div class="urls-col">
+            <div class="url-block">
+              <span class="url-label">Phone / LAN URL (for mobile devices)</span>
+              <div class="url-row">
+                <code id="lanUrlText">Not running</code>
+                <button id="copyLanBtn" class="btn btn-small" type="button" disabled>Copy</button>
+              </div>
+            </div>
+
+            <div class="url-block">
+              <span class="url-label">Localhost URL (this computer only)</span>
+              <div class="url-row">
+                <code id="localhostUrlText">Not running</code>
+                <a id="previewLink" class="btn btn-small disabled" href="#" target="_blank" rel="noopener">Open</a>
+              </div>
+            </div>
+
+            <div class="url-block hidden" id="mdnsBlock">
+              <span class="url-label">mDNS Shortcut</span>
+              <div class="url-row">
+                <code id="mdnsUrlText">—</code>
+              </div>
+            </div>
+
+            <ol class="steps-list">
+              <li>Connect your phone to the <strong>same Wi-Fi</strong> as this laptop.</li>
+              <li>Scan the QR code (or paste the Phone / LAN URL).</li>
+              <li>Your phone receives a private session cookie and removes the token from the URL.</li>
+            </ol>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>Network &amp; Firewall</h2>
+          <button id="refreshNetBtn" class="btn btn-secondary" type="button">Refresh Network</button>
+        </div>
+
+        <div class="field-group">
+          <label for="ipSelect">LAN Adapter / IP Address</label>
+          <select id="ipSelect">
+            <option value="">Auto-detect best Wi-Fi / Ethernet</option>
+          </select>
+          <p class="hint">
+            Binds <code>0.0.0.0</code> (all local adapters) while rejecting all public internet IPs.
+          </p>
+        </div>
+
+        <div class="firewall-box" id="firewallBox">
+          <div class="firewall-head">
+            <strong>Windows Firewall</strong>
+            <span id="firewallBadge" class="pill pill-muted">Checking…</span>
+          </div>
+          <p id="firewallMessage" class="hint"></p>
+          <pre id="firewallCmd" class="cmd-preview hidden"></pre>
+          <div class="btn-row">
+            <button id="allowFirewallBtn" class="btn btn-secondary hidden" type="button">
+              Allow Private Wi-Fi (UAC Prompt)
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Server Settings</h2>
+          <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save Settings</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field-group">
+            <label for="portInput">Preferred Port</label>
+            <input id="portInput" type="number" min="1024" max="65535" value="8080">
+            <span class="hint">Scans upward automatically if busy.</span>
+          </div>
+
+          <div class="field-group">
+            <label for="mdnsNameInput">mDNS Hostname</label>
+            <input id="mdnsNameInput" type="text" value="localflix" placeholder="localflix">
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <input id="allowDownloadsChk" type="checkbox">
+            <span>Allow file downloads for viewers</span>
+          </label>
+          <label class="toggle-item">
+            <input id="enableMdnsChk" type="checkbox">
+            <span>Enable <code>.local</code> mDNS discovery (optional zeroconf)</span>
+          </label>
+          <label class="toggle-item">
+            <input id="enableWatcherChk" type="checkbox">
+            <span>Auto-rescan folder on file changes (optional watchdog)</span>
+          </label>
+          <label class="toggle-item">
+            <input id="enableTranscodeChk" type="checkbox">
+            <span>
+              Enable on-demand FFmpeg conversion for incompatible files
+              <em class="warn-inline">(Uses higher laptop CPU &amp; battery)</em>
+            </span>
+          </label>
+        </div>
+        <p id="ffmpegInfo" class="hint"></p>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/js/admin.js" defer></script>
+</body>
+</html>

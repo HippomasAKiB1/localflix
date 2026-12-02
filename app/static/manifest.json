@@ -1,0 +1,17 @@
+{
+  "name": "LocalFlix",
+  "short_name": "LocalFlix",
+  "description": "Private local-network video streaming from your computer to your phone.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111317",
+  "theme_color": "#111317",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
