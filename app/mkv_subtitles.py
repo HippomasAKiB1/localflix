@@ -192,10 +192,56 @@ def _read_uint(data: bytes) -> int:
     return val
 
 
+@dataclass(slots=True)
+class MkvMediaInfo:
+    """Lightweight metadata extracted from a Matroska/WebM Tracks header."""
+
+    video_codec: str | None
+    audio_codec: str | None
+    subtitle_tracks: list[MkvSubtitleTrack]
+
+
+_MKV_AUDIO_CODEC_MAP: dict[str, str] = {
+    "A_AAC": "aac",
+    "A_AAC/MPEG4/LC": "aac",
+    "A_AAC/MPEG4/SBR": "aac",
+    "A_AAC/MPEG2/LC": "aac",
+    "A_AC3": "ac3",
+    "A_EAC3": "eac3",
+    "A_DTS": "dts",
+    "A_TRUEHD": "truehd",
+    "A_MPEG/L3": "mp3",
+    "A_MPEG/L2": "mp2",
+    "A_OPUS": "opus",
+    "A_VORBIS": "vorbis",
+    "A_FLAC": "flac",
+}
+
+_MKV_VIDEO_CODEC_MAP: dict[str, str] = {
+    "V_MPEG4/ISO/AVC": "h264",
+    "V_MPEGH/ISO/HEVC": "hevc",
+    "V_VP8": "vp8",
+    "V_VP9": "vp9",
+    "V_AV1": "av1",
+}
+
+
+def _normalize_mkv_codec(codec_id: str, mapping: dict[str, str]) -> str:
+    upper = codec_id.upper()
+    if upper in mapping:
+        return mapping[upper]
+    for prefix, norm in mapping.items():
+        if upper.startswith(prefix):
+            return norm
+    return codec_id.lower()
+
+
 def _parse_tracks_element(
     tracks_data: bytes,
-) -> list[MkvSubtitleTrack]:
+) -> MkvMediaInfo:
     tracks: list[MkvSubtitleTrack] = []
+    video_codec: str | None = None
+    audio_codec: str | None = None
     sub_idx = 0
     for elem_id, entry_bytes in _iter_ebml_children(tracks_data):
         if elem_id != _ID_TRACK_ENTRY:
@@ -231,7 +277,11 @@ def _parse_tracks_element(
                         elif sub_id == _ID_CONTENT_COMP_SETTINGS:
                             comp_settings = sub_val
 
-        if track_type == _TRACK_TYPE_SUBTITLE and track_num > 0:
+        if track_type == 0x01 and video_codec is None and codec_id:
+            video_codec = _normalize_mkv_codec(codec_id, _MKV_VIDEO_CODEC_MAP)
+        elif track_type == 0x02 and audio_codec is None and codec_id:
+            audio_codec = _normalize_mkv_codec(codec_id, _MKV_AUDIO_CODEC_MAP)
+        elif track_type == _TRACK_TYPE_SUBTITLE and track_num > 0:
             supported = codec_id in _TEXT_SUBTITLE_CODECS and comp_algo in (None, 0, 3)
             tracks.append(
                 MkvSubtitleTrack(
@@ -246,36 +296,40 @@ def _parse_tracks_element(
                 )
             )
             sub_idx += 1
-    return tracks
+    return MkvMediaInfo(
+        video_codec=video_codec,
+        audio_codec=audio_codec,
+        subtitle_tracks=tracks,
+    )
 
 
 def _scan_header(
     fh,
     *,
     max_header_bytes: int = 8 * 1024 * 1024,
-) -> tuple[int, list[MkvSubtitleTrack], int]:
+) -> tuple[int, MkvMediaInfo, int]:
     """Read Segment Info + Tracks up to the first Cluster.
 
-    Returns (timecode_scale_ns, subtitle_tracks, segment_data_offset).
+    Returns (timecode_scale_ns, MkvMediaInfo, segment_data_offset).
     """
     fh.seek(0)
+    empty = MkvMediaInfo(video_codec=None, audio_codec=None, subtitle_tracks=[])
     top_id = _read_vint_id(fh)
     if top_id is None or top_id[0] != _ID_EBML:
-        return 1_000_000, [], 0
+        return 1_000_000, empty, 0
     ebml_size = _read_vint_size(fh)
     if ebml_size is None or ebml_size[0] is None:
-        return 1_000_000, [], 0
+        return 1_000_000, empty, 0
     fh.seek(ebml_size[0], os.SEEK_CUR)
 
     seg_id = _read_vint_id(fh)
     if seg_id is None or seg_id[0] != _ID_SEGMENT:
-        return 1_000_000, [], 0
+        return 1_000_000, empty, 0
     _seg_size = _read_vint_size(fh)
     segment_start = fh.tell()
 
     timecode_scale = 1_000_000
-    tracks: list[MkvSubtitleTrack] = []
-    seen_tracks = False
+    media_info = empty
 
     while fh.tell() - segment_start < max_header_bytes:
         elem = _read_vint_id(fh)
@@ -283,7 +337,6 @@ def _scan_header(
             break
         eid, _ = elem
         if eid == _ID_CLUSTER:
-            # Reached first Cluster; stop header scan
             fh.seek(-elem[1], os.SEEK_CUR)
             break
         sz_info = _read_vint_size(fh)
@@ -300,25 +353,26 @@ def _scan_header(
                     timecode_scale = max(1, _read_uint(ival))
         elif eid == _ID_TRACKS and sz <= 4 * 1024 * 1024:
             tracks_bytes = fh.read(sz)
-            tracks = _parse_tracks_element(tracks_bytes)
-            seen_tracks = True
-            if timecode_scale != 1_000_000 or seen_tracks:
-                # Keep scanning briefly in case Info follows Tracks, otherwise stop at Cluster
-                continue
+            media_info = _parse_tracks_element(tracks_bytes)
         else:
             fh.seek(sz, os.SEEK_CUR)
 
-    return timecode_scale, tracks, segment_start
+    return timecode_scale, media_info, segment_start
+
+
+def probe_mkv_info(file_path: Path) -> MkvMediaInfo:
+    """Quickly inspect a Matroska/WebM file header for video/audio codecs and subtitle tracks."""
+    try:
+        with open(file_path, "rb") as fh:
+            _scale, info, _seg_start = _scan_header(fh)
+            return info
+    except OSError:
+        return MkvMediaInfo(video_codec=None, audio_codec=None, subtitle_tracks=[])
 
 
 def probe_mkv_subtitles(file_path: Path) -> list[MkvSubtitleTrack]:
     """Quickly inspect a Matroska/WebM file header for embedded subtitle tracks."""
-    try:
-        with open(file_path, "rb") as fh:
-            _scale, tracks, _seg_start = _scan_header(fh)
-            return tracks
-    except OSError:
-        return []
+    return probe_mkv_info(file_path).subtitle_tracks
 
 
 def _decompress_payload(payload: bytes, track: MkvSubtitleTrack) -> bytes:
@@ -364,8 +418,8 @@ def extract_mkv_subtitle_vtt(file_path: Path, subtitle_index: int) -> str | None
 
     cues: list[tuple[int, int, str]] = []
     with open(file_path, "rb") as fh:
-        timecode_scale, tracks, _ = _scan_header(fh)
-        target = next((t for t in tracks if t.index == subtitle_index), None)
+        timecode_scale, info, _ = _scan_header(fh)
+        target = next((t for t in info.subtitle_tracks if t.index == subtitle_index), None)
         if target is None or not target.supported:
             return None
 

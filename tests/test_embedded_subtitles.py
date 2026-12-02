@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.config import ConfigStore
 from app.main import create_app
-from app.mkv_subtitles import extract_mkv_subtitle_vtt, probe_mkv_subtitles
+from app.mkv_subtitles import extract_mkv_subtitle_vtt, probe_mkv_info, probe_mkv_subtitles
 from app.services.server_service import LocalFlixState
 
 
@@ -33,7 +33,11 @@ def _ebml_elem(elem_id: int, payload: bytes) -> bytes:
     return id_bytes + _encode_vint_size(len(payload)) + payload
 
 
-def _build_minimal_mkv(sub_codec: str, cue_payload: bytes) -> bytes:
+def _build_minimal_mkv(
+    sub_codec: str,
+    cue_payload: bytes,
+    audio_codec: str = "A_AAC",
+) -> bytes:
     ebml_header = _ebml_elem(0x1A45DFA3, _ebml_elem(0x4282, b"matroska"))
     info = _ebml_elem(0x1549A966, _ebml_elem(0x2AD7B1, struct.pack(">I", 1_000_000)))
 
@@ -43,6 +47,12 @@ def _build_minimal_mkv(sub_codec: str, cue_payload: bytes) -> bytes:
         + _ebml_elem(0x83, b"\x01")
         + _ebml_elem(0x86, b"V_MPEG4/ISO/AVC"),
     )
+    audio_track = _ebml_elem(
+        0xAE,
+        _ebml_elem(0xD7, b"\x03")
+        + _ebml_elem(0x83, b"\x02")
+        + _ebml_elem(0x86, audio_codec.encode("utf-8")),
+    )
     sub_track = _ebml_elem(
         0xAE,
         _ebml_elem(0xD7, b"\x02")
@@ -51,7 +61,7 @@ def _build_minimal_mkv(sub_codec: str, cue_payload: bytes) -> bytes:
         + _ebml_elem(0x22B59C, b"eng")
         + _ebml_elem(0x536E, b"English"),
     )
-    tracks = _ebml_elem(0x1654AE6B, video_track + sub_track)
+    tracks = _ebml_elem(0x1654AE6B, video_track + audio_track + sub_track)
 
     # Video block (track 1, timecode 0) + Subtitle BlockGroup (track 2, timecode 500ms, dur 2000ms)
     video_simple_block = _ebml_elem(0xA3, b"\x81\x00\x00\x80" + b"\xde\xad\xbe\xef" * 10)
@@ -99,7 +109,13 @@ def test_probe_and_extract_mkv_utf8_and_ass(tmp_path: Path) -> None:
 def test_api_exposes_and_serves_embedded_mkv_subtitles(tmp_path: Path) -> None:
     media = tmp_path / "media"
     media.mkdir()
-    (media / "Show.S01E01.mkv").write_bytes(_build_minimal_mkv("S_TEXT/UTF8", b"Embedded line!"))
+    (media / "Show.S01E01.mkv").write_bytes(
+        _build_minimal_mkv("S_TEXT/UTF8", b"Embedded line!", audio_codec="A_AC3")
+    )
+
+    info = probe_mkv_info(media / "Show.S01E01.mkv")
+    assert info.video_codec == "h264"
+    assert info.audio_codec == "ac3"
 
     state = LocalFlixState(config_store=ConfigStore(tmp_path / "data"))
     state.config = state.config.model_copy(update={"media_root": str(media)})
@@ -119,6 +135,8 @@ def test_api_exposes_and_serves_embedded_mkv_subtitles(tmp_path: Path) -> None:
     r_detail = client.get(f"/api/media/{item_id}")
     assert r_detail.status_code == 200
     detail = r_detail.json()
+    assert detail["codec_info"]["audio_codec"] == "ac3"
+    assert detail["compatibility"]["status"] == "needs_conversion"
     assert len(detail["embedded_subtitles"]) == 1
     emb = detail["embedded_subtitles"][0]
     assert emb["supported"] is True

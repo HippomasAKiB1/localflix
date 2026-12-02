@@ -20,7 +20,7 @@ from app.ffmpeg_helper import (
 from app.mkv_subtitles import (
     extract_mkv_subtitle_vtt,
     format_embedded_label,
-    probe_mkv_subtitles,
+    probe_mkv_info,
 )
 from app.security import make_viewer_dependency
 from app.services.server_service import LocalFlixState
@@ -88,12 +88,17 @@ def create_public_router(state: LocalFlixState) -> APIRouter:
             page_size=page_size,
             browser_class=browser_class,
         )
-        return JSONResponse(data)
+        return JSONResponse({**data, "ffmpeg_available": ffmpeg_path() is not None})
 
     @router.get("/api/series")
     async def viewer_series(request: Request) -> JSONResponse:
         browser_class = detect_browser_class(request.headers.get("user-agent", ""))
-        return JSONResponse({"series": state.media_service.get_series_groups(browser_class)})
+        return JSONResponse(
+            {
+                "series": state.media_service.get_series_groups(browser_class),
+                "ffmpeg_available": ffmpeg_path() is not None,
+            }
+        )
 
     @router.get("/api/media/{item_id}")
     async def viewer_media_detail(request: Request, item_id: str) -> JSONResponse:
@@ -113,26 +118,36 @@ def create_public_router(state: LocalFlixState) -> APIRouter:
                 state.media_service.store_probe_result(item, duration, codec_info)
 
         embedded_subtitles: list[dict[str, Any]] = []
+        if item.codec_info is None and item.ext in (".mkv", ".webm"):
+            mkv_info = await anyio.to_thread.run_sync(probe_mkv_info, file_path)
+            sub_list = [
+                {
+                    "index": tr.index,
+                    "language": tr.language,
+                    "title": tr.title,
+                    "codec": tr.codec_id,
+                    "supported": tr.supported,
+                    "label": format_embedded_label(tr),
+                }
+                for tr in mkv_info.subtitle_tracks
+            ]
+            if mkv_info.video_codec or mkv_info.audio_codec or sub_list:
+                state.media_service.store_probe_result(
+                    item,
+                    item.duration,
+                    {
+                        "video_codec": mkv_info.video_codec,
+                        "audio_codec": mkv_info.audio_codec,
+                        "subtitle_tracks": sub_list,
+                    },
+                )
+
         if item.codec_info and item.codec_info.get("subtitle_tracks"):
             for tr in item.codec_info["subtitle_tracks"]:
                 embedded_subtitles.append(
                     {
                         **tr,
                         "url": f"/api/subtitles/embedded/{item.id}/{tr['index']}",
-                    }
-                )
-        elif item.ext in (".mkv", ".webm"):
-            mkv_tracks = await anyio.to_thread.run_sync(probe_mkv_subtitles, file_path)
-            for tr in mkv_tracks:
-                embedded_subtitles.append(
-                    {
-                        "index": tr.index,
-                        "language": tr.language,
-                        "title": tr.title,
-                        "codec": tr.codec_id,
-                        "supported": tr.supported,
-                        "label": format_embedded_label(tr),
-                        "url": f"/api/subtitles/embedded/{item.id}/{tr.index}",
                     }
                 )
 

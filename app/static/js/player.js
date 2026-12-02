@@ -97,6 +97,8 @@
       this.seeking = false;
       this.lastTapLeft = 0;
       this.lastTapRight = 0;
+      this.singleTapTimer = null;
+      this.lastTouchTs = 0;
       this.streamMode = "direct"; // "direct" | "remux" | "transcode"
       this.activeSubtitleKey = "";
       this.audioChecked = false;
@@ -207,6 +209,26 @@
         this.pipBtn.addEventListener("click", () => this.togglePiP());
       }
 
+      // Keep HUD alive while interacting with buttons/sliders without bubbling to tap zones
+      for (const node of [
+        this.stage.querySelector(".hud-top"),
+        this.stage.querySelector(".hud-bottom"),
+        this.subtitlePopover,
+        this.settingsPopover,
+      ]) {
+        if (node) {
+          node.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            this._bumpHud();
+          });
+        }
+      }
+
+      this.seekSlider.addEventListener("touchstart", (evt) => {
+        evt.stopPropagation();
+        this._showHudPinned();
+      }, { passive: true });
+
       this.seekSlider.addEventListener("input", () => {
         this.seeking = true;
         const dur = this.video.duration || 0;
@@ -214,7 +236,7 @@
         this.playedBar.style.width = `${pct}%`;
         const target = (Number(this.seekSlider.value) / 1000) * dur;
         this.timeDisplay.textContent = `${formatTime(target)} / ${formatTime(dur)}`;
-        this._bumpHud();
+        this._showHudPinned();
       });
 
       this.seekSlider.addEventListener("change", () => {
@@ -224,14 +246,14 @@
         this._bumpHud();
       });
 
-      el("tapLeftZone").addEventListener("click", () => this._handleZoneTap("left", -10));
-      el("tapRightZone").addEventListener("click", () => this._handleZoneTap("right", 10));
-      el("tapCenterZone").addEventListener("click", () => {
+      el("tapLeftZone").addEventListener("click", (evt) => this._handleZoneTap(evt, "left", -10));
+      el("tapRightZone").addEventListener("click", (evt) => this._handleZoneTap(evt, "right", 10));
+      el("tapCenterZone").addEventListener("click", (evt) => {
         if (!this.subtitlePopover.classList.contains("hidden") || !this.settingsPopover.classList.contains("hidden")) {
           this._closePopovers();
           return;
         }
-        if (window.matchMedia("(pointer: coarse)").matches) {
+        if (this._isTouchEvent(evt)) {
           this._toggleHud();
         } else {
           this.togglePlay();
@@ -239,8 +261,15 @@
         }
       });
 
-      this.stage.addEventListener("mousemove", () => this._bumpHud());
-      this.stage.addEventListener("touchstart", () => this._bumpHud(), { passive: true });
+      // Record touch timestamp without mutating HUD state; only bump HUD on mouse hover
+      this.stage.addEventListener("touchstart", () => {
+        this.lastTouchTs = Date.now();
+      }, { passive: true });
+      this.stage.addEventListener("pointermove", (evt) => {
+        if (evt.pointerType === "mouse") {
+          this._bumpHud();
+        }
+      });
 
       this.fixAudioBtn.addEventListener("click", () => this.switchStreamMode("remux"));
       this.tryTranscodeBtn.addEventListener("click", () => this.switchStreamMode("transcode"));
@@ -366,6 +395,14 @@
       this._buildSubtitleOptions(item);
       this._renderModeMenu(item);
 
+      const audioCodec = item.codec_info && item.codec_info.audio_codec
+        ? String(item.codec_info.audio_codec).toLowerCase()
+        : "";
+      if (["ac3", "eac3", "dts", "truehd"].includes(audioCodec)) {
+        this.audioChecked = true;
+        this._showSilentAudioNotice(audioCodec);
+      }
+
       this.video.pause();
       this.video.muted = false;
       this.video.volume = Number(this.volumeSlider.value) || 1;
@@ -482,6 +519,11 @@
         });
         this.video.appendChild(track);
         if (track.track) track.track.mode = "showing";
+        setTimeout(() => {
+          if (track.track && this.activeSubtitleKey === key) {
+            track.track.mode = "showing";
+          }
+        }, 120);
         this.subtitleBtn.classList.add("active");
       } else {
         this.subtitleBtn.classList.remove("active");
@@ -642,16 +684,32 @@
       this._bumpHud();
     }
 
-    _handleZoneTap(side, delta) {
+    _isTouchEvent(evt) {
+      if (evt && evt.pointerType) {
+        return evt.pointerType !== "mouse";
+      }
+      return Date.now() - this.lastTouchTs < 700 || window.matchMedia("(pointer: coarse)").matches;
+    }
+
+    _handleZoneTap(evt, side, delta) {
       const now = Date.now();
       const prev = side === "left" ? this.lastTapLeft : this.lastTapRight;
       if (side === "left") this.lastTapLeft = now;
       else this.lastTapRight = now;
 
-      if (now - prev < 320) {
+      if (now - prev < 280) {
+        clearTimeout(this.singleTapTimer);
+        this.singleTapTimer = null;
         this.seekBy(delta);
-      } else if (window.matchMedia("(pointer: coarse)").matches) {
-        this._toggleHud();
+        return;
+      }
+
+      if (this._isTouchEvent(evt)) {
+        clearTimeout(this.singleTapTimer);
+        this.singleTapTimer = setTimeout(() => {
+          this.singleTapTimer = null;
+          this._toggleHud();
+        }, 230);
       } else {
         this.togglePlay();
       }
@@ -685,10 +743,16 @@
       try {
         if (document.fullscreenElement) {
           await document.exitFullscreen();
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (_err) {}
+          }
           return;
         }
         if (this.stage.requestFullscreen) {
           await this.stage.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            try { await screen.orientation.lock("landscape"); } catch (_err) {}
+          }
           return;
         }
         if (this.video.webkitEnterFullscreen) {
@@ -706,6 +770,9 @@
       const isFs = Boolean(document.fullscreenElement);
       this.fsEnterIcon.classList.toggle("hidden", isFs);
       this.fsExitIcon.classList.toggle("hidden", !isFs);
+      if (!isFs && screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (_err) {}
+      }
     }
 
     _showHudPinned() {
@@ -714,7 +781,7 @@
     }
 
     _toggleHud() {
-      if (this.stage.classList.contains("hud-visible") && !this.video.paused) {
+      if (this.stage.classList.contains("hud-visible")) {
         clearTimeout(this.hudTimer);
         this.stage.classList.remove("hud-visible");
       } else {
@@ -769,14 +836,18 @@
       }
     }
 
-    _showSilentAudioNotice() {
+    _showSilentAudioNotice(detectedCodec) {
       if (!this.currentItem) return;
+      const codecNote = detectedCodec ? ` (${detectedCodec.toUpperCase()})` : "";
       if (this.currentItem.ffmpeg_transcode_available) {
-        this.playerAlertText.textContent = window.LocalFlixI18n.t("silentAudioTranscodeReady");
+        this.playerAlertText.textContent =
+          `Unsupported audio${codecNote} detected. Tap Fix Audio (Remux) to convert audio to AAC.`;
       } else if (this.currentItem.ffmpeg_installed) {
-        this.playerAlertText.textContent = window.LocalFlixI18n.t("silentAudioNeedsToggle");
+        this.playerAlertText.textContent =
+          `Unsupported audio${codecNote} detected. Enable FFmpeg conversion in Host Dashboard Settings, then tap Fix Audio.`;
       } else {
-        this.playerAlertText.textContent = window.LocalFlixI18n.t("silentAudioNoFfmpeg");
+        this.playerAlertText.textContent =
+          `No audio${codecNote}: phone browsers cannot decode AC-3/DTS audio natively. Install FFmpeg on the laptop (winget install Gyan.FFmpeg) and enable FFmpeg conversion in Host Settings, or use MP4 (H.264 + AAC).`;
       }
       this.playerAlert.classList.remove("hidden");
     }

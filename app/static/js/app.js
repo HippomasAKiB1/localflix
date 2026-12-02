@@ -12,6 +12,8 @@
     mode: "folders", // "folders" | "series"
   };
 
+  let ffmpegAvailable = false;
+
   const appHeader = el("appHeader");
   const libraryView = el("libraryView");
   const searchInput = el("searchInput");
@@ -82,14 +84,23 @@
     const thumbWrap = document.createElement("div");
     thumbWrap.className = "thumb-wrap";
 
-    const img = document.createElement("img");
-    img.loading = "lazy";
-    img.alt = "";
-    img.src = `/api/media/${encodeURIComponent(item.id)}/thumbnail`;
-    img.addEventListener("error", () => {
-      img.classList.add("hidden");
-    });
-    thumbWrap.appendChild(img);
+    const placeholder = document.createElement("div");
+    placeholder.className = "thumb-placeholder";
+    placeholder.innerHTML =
+      '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+      '<polygon points="7 4 19 12 7 20 7 4"/></svg>';
+    thumbWrap.appendChild(placeholder);
+
+    if (ffmpegAvailable) {
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "";
+      img.src = `/api/media/${encodeURIComponent(item.id)}/thumbnail`;
+      img.addEventListener("error", () => {
+        img.classList.add("hidden");
+      });
+      thumbWrap.appendChild(img);
+    }
 
     const extPill = document.createElement("span");
     extPill.className = "ext-pill";
@@ -179,15 +190,16 @@
       viewerNotice.classList.remove("hidden");
       return;
     }
-    const data = await resp.json();
+    const libData = await resp.json();
+    ffmpegAvailable = Boolean(libData.ffmpeg_available);
 
     // Breadcrumbs
     breadcrumbs.innerHTML = "";
-    for (let i = 0; i < (data.breadcrumbs || []).length; i += 1) {
-      const c = data.breadcrumbs[i];
+    for (let i = 0; i < (libData.breadcrumbs || []).length; i += 1) {
+      const c = libData.breadcrumbs[i];
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `crumb-btn ${i === data.breadcrumbs.length - 1 ? "current" : ""}`;
+      btn.className = `crumb-btn ${i === libData.breadcrumbs.length - 1 ? "current" : ""}`;
       btn.textContent = c.name || "Root";
       btn.addEventListener("click", () => {
         state.folderId = c.id;
@@ -201,7 +213,7 @@
 
     // Folders
     foldersGrid.innerHTML = "";
-    const folders = data.folders || [];
+    const folders = libData.folders || [];
     foldersSection.classList.toggle("hidden", folders.length === 0);
     for (const f of folders) {
       const fBtn = document.createElement("button");
@@ -224,7 +236,7 @@
 
     // Videos
     videosGrid.innerHTML = "";
-    const items = data.items || [];
+    const items = libData.items || [];
     for (const item of items) {
       videosGrid.appendChild(buildMediaCard(item));
     }
@@ -235,17 +247,18 @@
       ? window.LocalFlixI18n.t("emptySearch")
       : window.LocalFlixI18n.t("emptyFolder");
 
-    const totalPages = data.total_pages || 1;
+    const totalPages = libData.total_pages || 1;
     paginationBar.classList.toggle("hidden", totalPages <= 1);
-    pageInfo.textContent = `Page ${data.page} of ${totalPages}`;
-    prevPageBtn.disabled = data.page <= 1;
-    nextPageBtn.disabled = data.page >= totalPages;
+    pageInfo.textContent = `Page ${libData.page} of ${totalPages}`;
+    prevPageBtn.disabled = libData.page <= 1;
+    nextPageBtn.disabled = libData.page >= totalPages;
   }
 
   async function loadSeries() {
     const resp = await fetch("/api/series");
     if (!resp.ok) return;
     const data = await resp.json();
+    ffmpegAvailable = Boolean(data.ffmpeg_available);
     seriesList.innerHTML = "";
     const groups = data.series || [];
     if (groups.length === 0) {
