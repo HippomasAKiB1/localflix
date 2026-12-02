@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import html
 import ipaddress
 import secrets
 import threading
@@ -13,7 +14,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 from fastapi import Request, Response
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.logging_setup import GLOBAL_TOKEN_REDACTOR
@@ -327,6 +328,78 @@ def register_security_handlers(app) -> None:  # type: ignore[no-untyped-def]
         return exc.response
 
 
+def _wants_html(request: Request) -> bool:
+    """Return True for browser top-level HTML page navigations on viewer pages."""
+    if request.url.path not in ("/", "/watch"):
+        return False
+    accept = request.headers.get("accept", "").lower()
+    return "text/html" in accept
+
+
+def _build_same_origin_handoff_html(clean_target: str) -> str:
+    safe_target = html.escape(clean_target, quote=True)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f'  <meta http-equiv="refresh" content="0;url={safe_target}">\n'
+        "  <title>Connecting to LocalFlix…</title>\n"
+        '  <link rel="stylesheet" href="/static/css/auth.css">\n'
+        "</head>\n"
+        f'<body data-target="{safe_target}">\n'
+        '  <main class="auth-card">\n'
+        '    <div class="brand">\n'
+        '      <img src="/static/icon.svg" alt="" width="32" height="32">\n'
+        "      <h1>Connecting to LocalFlix…</h1>\n"
+        "    </div>\n"
+        "    <p>Setting up your private session. If not redirected automatically, tap below.</p>\n"
+        f'    <a class="btn" href="{safe_target}">Continue to Library</a>\n'
+        "  </main>\n"
+        '  <script src="/static/js/auth-redirect.js" defer></script>\n'
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def _build_connect_prompt_html(error_message: str | None = None) -> str:
+    err_html = (
+        f'<div class="error-note" role="alert">{html.escape(error_message)}</div>'
+        if error_message
+        else ""
+    )
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "  <title>LocalFlix — Connect</title>\n"
+        '  <link rel="stylesheet" href="/static/css/auth.css">\n'
+        "</head>\n"
+        "<body>\n"
+        '  <main class="auth-card">\n'
+        '    <div class="brand">\n'
+        '      <img src="/static/icon.svg" alt="" width="32" height="32">\n'
+        "      <h1>LocalFlix</h1>\n"
+        "    </div>\n"
+        f"    {err_html}\n"
+        "    <p>Your session is missing or expired. Scan the QR code on the host computer, "
+        "or paste the Phone / LAN URL or access token below.</p>\n"
+        '    <form id="tokenForm" method="get" action="/">\n'
+        '      <label for="tokenInput">Access token or URL</label>\n'
+        '      <input id="tokenInput" name="t" type="text" required '
+        'placeholder="Paste token or http://192.168.x.x:8080/?t=..." autocomplete="off">\n'
+        '      <button class="btn" type="submit">Connect</button>\n'
+        "    </form>\n"
+        "  </main>\n"
+        '  <script src="/static/js/auth-login.js" defer></script>\n'
+        "</body>\n"
+        "</html>\n"
+    )
+
+
 def authenticate_viewer_request(
     request: Request,
     session_manager: SessionManager,
@@ -335,10 +408,11 @@ def authenticate_viewer_request(
     """Authenticate a viewer request via query token (cookie exchange) or valid session cookie.
 
     Returns the authenticated session nonce on success, or raises ViewerAuthChallenge
-    carrying a 303 redirect (with Set-Cookie), 401, or 429 response.
+    carrying a clean handoff/redirect (with Set-Cookie), 401, or 429 response.
     """
     client_ip = get_client_ip(request)
     token_param = request.query_params.get("t") or request.query_params.get("token")
+    is_html = _wants_html(request)
 
     if token_param is not None:
         blocked, retry_after = rate_limiter.is_blocked(client_ip)
@@ -357,10 +431,18 @@ def authenticate_viewer_request(
             rate_limiter.clear_ip(client_ip)
             cookie_val = session_manager.create_session_cookie_value()
             clean_target = build_clean_redirect_url(request)
-            redirect = RedirectResponse(url=clean_target, status_code=303)
-            redirect.headers["Cache-Control"] = "no-store"
-            redirect.headers["Referrer-Policy"] = "no-referrer"
-            redirect.set_cookie(
+            if is_html:
+                # 200 same-origin HTML handoff ensures SameSite=Strict cookies are sent on
+                # the clean navigation even when launched from an external phone QR app.
+                handoff = HTMLResponse(
+                    content=_build_same_origin_handoff_html(clean_target),
+                    status_code=200,
+                )
+            else:
+                handoff = RedirectResponse(url=clean_target, status_code=303)
+            handoff.headers["Cache-Control"] = "no-store"
+            handoff.headers["Referrer-Policy"] = "no-referrer"
+            handoff.set_cookie(
                 key=SESSION_COOKIE_NAME,
                 value=cookie_val,
                 httponly=True,
@@ -368,27 +450,43 @@ def authenticate_viewer_request(
                 secure=False,  # Local LAN HTTP server
                 path="/",
             )
-            raise ViewerAuthChallenge(redirect)
+            raise ViewerAuthChallenge(handoff)
 
         rate_limiter.record_failure(client_ip)
+        err_msg = "Access token is invalid or expired. Scan the QR code again."
+        if is_html:
+            raise ViewerAuthChallenge(
+                HTMLResponse(
+                    content=_build_connect_prompt_html(err_msg),
+                    status_code=401,
+                    headers={"Cache-Control": "no-store"},
+                )
+            )
         raise ViewerAuthChallenge(
             JSONResponse(
                 status_code=401,
                 headers={"Cache-Control": "no-store"},
-                content={"detail": "Access token is invalid or expired. Scan the QR code again."},
+                content={"detail": err_msg},
             )
         )
 
     cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
     nonce = session_manager.verify_session_cookie(cookie_val)
     if nonce is None:
+        err_msg = "Session missing or expired. Open the link or QR code on the host."
+        if is_html:
+            raise ViewerAuthChallenge(
+                HTMLResponse(
+                    content=_build_connect_prompt_html(err_msg),
+                    status_code=401,
+                    headers={"Cache-Control": "no-store"},
+                )
+            )
         raise ViewerAuthChallenge(
             JSONResponse(
                 status_code=401,
                 headers={"Cache-Control": "no-store"},
-                content={
-                    "detail": "Session missing or expired. Open the link or QR code on the host."
-                },
+                content={"detail": err_msg},
             )
         )
 

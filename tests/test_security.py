@@ -170,3 +170,37 @@ def test_token_rate_limiting() -> None:
     r_blocked = client.get(f"/?t={session_mgr.token}", follow_redirects=False)
     assert r_blocked.status_code == 429
     assert "retry-after" in r_blocked.headers
+
+
+def test_browser_html_token_handoff_and_401_connect_page() -> None:
+    app, session_mgr, _ = _build_test_app()
+    token = session_mgr.token
+    browser = TestClient(
+        app,
+        base_url="http://192.168.1.50:8080",
+        client=("192.168.1.101", 55333),
+        headers={"Accept": "text/html,application/xhtml+xml"},
+    )
+
+    # Unauthenticated browser navigation gets a friendly 401 HTML connect page
+    r_unauth = browser.get("/")
+    assert r_unauth.status_code == 401
+    assert "text/html" in r_unauth.headers["content-type"]
+    assert 'name="t"' in r_unauth.text
+    assert "/static/js/auth-login.js" in r_unauth.text
+
+    # QR scan with Accept: text/html gets 200 same-origin handoff + SameSite=Strict cookie
+    r_handoff = browser.get(f"/?t={token}", follow_redirects=False)
+    assert r_handoff.status_code == 200
+    assert "text/html" in r_handoff.headers["content-type"]
+    assert token not in r_handoff.text
+    assert "/static/js/auth-redirect.js" in r_handoff.text
+    assert 'data-target="/"' in r_handoff.text
+    set_cookie = r_handoff.headers["set-cookie"]
+    assert SESSION_COOKIE_NAME in set_cookie
+    assert "HttpOnly" in set_cookie
+    assert "samesite=strict" in set_cookie.lower()
+
+    # Subsequent same-origin navigation succeeds with cookie
+    assert browser.get("/").status_code == 200
+    assert browser.get("/api/library").status_code == 200
