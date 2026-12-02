@@ -41,7 +41,7 @@ LocalFlix streams original files directly by default without transcoding. Whethe
 | `.mkv` | H.264/HEVC + AAC/AC3/DTS | Inconsistent | Usually fails | Container often rejected on iOS; AC3/DTS audio usually silent or fails. |
 | `.avi`, `.mpg`, `.mpeg`, `.ts`, `.3gp` | MPEG-4/MPEG-2/H.264 | Often fails | Usually fails | Legacy containers/codecs; LocalFlix warns "May not play" unless FFmpeg mode is enabled. |
 
-> **Note on Subtitles:** External `.srt` and `.vtt` files inside your shared folder are converted and served as WebVTT. Embedded subtitle tracks inside `.mkv`/`.mp4` containers are only available if your browser natively exposes them.
+> **Note on Subtitles:** External `.srt` and `.vtt` files inside your shared folder are converted and served as WebVTT. Embedded text subtitle tracks inside `.mkv`/`.webm` (`S_TEXT/UTF8`, `S_TEXT/ASS`, `S_TEXT/SSA`, `S_TEXT/WEBVTT`) are also extracted automatically without FFmpeg; other embedded text tracks (such as `.mp4` `mov_text`) are extracted when optional `ffmpeg`/`ffprobe` is installed. Bitmap subtitles (PGS/VobSub) cannot be rendered in browser `<track>` elements.
 
 ---
 

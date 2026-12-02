@@ -13,9 +13,10 @@ This report records every verification item honestly, distinguishing between **A
 | Recursive scanner, Unicode paths, non-video filtering, escape skipping | `tests/test_scanner.py` | Automated | **PASS** (3/3) |
 | HTTP Range (`0-1023`, seek, open-ended, suffix, clamp, `416`, `HEAD`, `If-Range`, `304`, `Content-Type`) | `tests/test_streaming.py` | Automated | **PASS** (3/3) |
 | 64 MiB sparse-file chunked streaming with bounded RAM (`tracemalloc`) & 6 concurrent clients (SHA-256) | `tests/test_streaming.py` | Automated | **PASS** (1/1) |
-| Token/cookie exchange, regeneration invalidation, rate limit (`429`), public IP block, `Host` header check, admin-vs-viewer isolation | `tests/test_security.py`, `tests/test_server_and_admin.py` | Automated | **PASS** (6/6) |
+| Token/cookie exchange, browser HTML handoff, regeneration invalidation, rate limit (`429`), public IP block, `Host` header check, admin-vs-viewer isolation | `tests/test_security.py`, `tests/test_server_and_admin.py` | Automated | **PASS** (7/7) |
 | Server start/stop lifecycle, double-start prevention, upward port scan, QR SVG payload, admin routes | `tests/test_server_and_admin.py`, `tests/test_api_and_scale.py` | Automated | **PASS** (3/3) |
 | SRT/VTT decoding (UTF-8 BOM, UTF-16 LE, CP1252), XSS sanitization, 10,500-item pagination/search, series & downloads toggle | `tests/test_subtitles_and_player_api.py`, `tests/test_api_and_scale.py` | Automated | **PASS** (4/4) |
+| Pure-Python MKV EBML embedded subtitle extraction (`S_TEXT/UTF8`, `S_TEXT/ASS`) & AC-3 audio probing | `tests/test_embedded_subtitles.py` | Automated | **PASS** (2/2) |
 | CLI flags, firewall `netsh` command scoping, compatibility classifier, transcode off-by-default | `tests/test_extras_and_cli.py` | Automated | **PASS** (5/5) |
 | Ruff static lint & security rules across `app/`, `tests/`, `run.py`, `scripts/` | `ruff check app tests run.py scripts` | Automated | **PASS** (0 errors) |
 | Live `python run.py` launch, `.venv` auto-reexec, live Admin/QR/Viewer HTTP exchange | `python run.py --help` & `httpx` against live `:8079`/`:18080` | Manual-by-agent | **PASS** |
