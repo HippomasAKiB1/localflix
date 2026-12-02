@@ -5,20 +5,27 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from app.ffmpeg_helper import (
+    extract_embedded_subtitle_ffmpeg,
     ffmpeg_path,
     ffprobe_path,
     get_or_create_thumbnail,
     probe_media_async,
     stream_ffmpeg_mp4,
 )
+from app.mkv_subtitles import (
+    extract_mkv_subtitle_vtt,
+    format_embedded_label,
+    probe_mkv_subtitles,
+)
 from app.security import make_viewer_dependency
 from app.services.server_service import LocalFlixState
 from app.streaming import build_media_response
-from app.subtitles import SubtitleError, load_subtitle_as_vtt
+from app.subtitles import SubtitleError, load_subtitle_as_vtt, sanitize_webvtt
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -105,12 +112,38 @@ def create_public_router(state: LocalFlixState) -> APIRouter:
             if duration is not None or codec_info is not None:
                 state.media_service.store_probe_result(item, duration, codec_info)
 
+        embedded_subtitles: list[dict[str, Any]] = []
+        if item.codec_info and item.codec_info.get("subtitle_tracks"):
+            for tr in item.codec_info["subtitle_tracks"]:
+                embedded_subtitles.append(
+                    {
+                        **tr,
+                        "url": f"/api/subtitles/embedded/{item.id}/{tr['index']}",
+                    }
+                )
+        elif item.ext in (".mkv", ".webm"):
+            mkv_tracks = await anyio.to_thread.run_sync(probe_mkv_subtitles, file_path)
+            for tr in mkv_tracks:
+                embedded_subtitles.append(
+                    {
+                        "index": tr.index,
+                        "language": tr.language,
+                        "title": tr.title,
+                        "codec": tr.codec_id,
+                        "supported": tr.supported,
+                        "label": format_embedded_label(tr),
+                        "url": f"/api/subtitles/embedded/{item.id}/{tr.index}",
+                    }
+                )
+
         browser_class = detect_browser_class(request.headers.get("user-agent", ""))
         payload: dict[str, Any] = {
             **state.media_service.serialize_item(item, browser_class=browser_class),
+            "embedded_subtitles": embedded_subtitles,
             "adjacent": state.media_service.get_adjacent_episodes(item_id),
             "all_subtitles": state.media_service.list_all_subtitles(),
             "allow_downloads": state.config.allow_downloads,
+            "ffmpeg_installed": ffmpeg_path() is not None,
             "ffmpeg_transcode_available": (
                 state.config.enable_ffmpeg_transcode and ffmpeg_path() is not None
             ),
@@ -182,6 +215,47 @@ def create_public_router(state: LocalFlixState) -> APIRouter:
             stream_ffmpeg_mp4(file_path, remux_only=remux_only, start_seconds=start),
             media_type="video/mp4",
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @router.get("/api/subtitles/embedded/{item_id}/{sub_index}")
+    async def viewer_embedded_subtitle(item_id: str, sub_index: int) -> Response:
+        if sub_index < 0 or sub_index > 64:
+            raise HTTPException(status_code=400, detail="Invalid subtitle track index.")
+        resolved = state.media_service.resolve_item_file(item_id)
+        if resolved is None:
+            raise HTTPException(status_code=404, detail="Video was not found.")
+        item, file_path = resolved
+        if not file_path.exists():
+            raise HTTPException(status_code=404, detail="Video file was not found.")
+
+        cache_dir = state.config_store.data_dir / "subs"
+        cache_file = cache_dir / f"{item.id}_{sub_index}_{item.size}_{item.mtime_ns}.vtt"
+        if cache_file.exists():
+            vtt_content = cache_file.read_text(encoding="utf-8")
+        else:
+            extracted: str | None = None
+            if ffmpeg_path() is not None:
+                extracted = await extract_embedded_subtitle_ffmpeg(file_path, sub_index)
+            if extracted is None and item.ext in (".mkv", ".webm"):
+                extracted = await anyio.to_thread.run_sync(
+                    extract_mkv_subtitle_vtt, file_path, sub_index
+                )
+            if extracted is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Could not extract this embedded subtitle track in browser format.",
+                )
+            vtt_content = sanitize_webvtt(extracted)
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(vtt_content, encoding="utf-8")
+
+        return Response(
+            content=vtt_content,
+            media_type="text/vtt; charset=utf-8",
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
 
     @router.get("/api/subtitles/{sub_id}")

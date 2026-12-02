@@ -12,6 +12,7 @@
     mode: "folders", // "folders" | "series"
   };
 
+  const appHeader = el("appHeader");
   const libraryView = el("libraryView");
   const searchInput = el("searchInput");
   const sortSelect = el("sortSelect");
@@ -43,6 +44,7 @@
 
   const player = new window.LocalFlixPlayerController(
     () => {
+      appHeader.classList.remove("hidden");
       libraryView.classList.remove("hidden");
       history.replaceState(null, "", "/");
       renderContinueWatching();
@@ -270,6 +272,8 @@
   }
 
   function openPlayer(itemId) {
+    appHeader.classList.add("hidden");
+    settingsPanel.classList.add("hidden");
     libraryView.classList.add("hidden");
     history.replaceState(null, "", `/watch?id=${encodeURIComponent(itemId)}`);
     player.open(itemId);
